@@ -1,0 +1,114 @@
+name: flying_kxz
+description: 矿小助——矿大人自己的APP
+
+# The following line prevents the package from being accidentally published to
+# pub.dev using `pub publish`. This is preferred for private packages.
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+version: 1.4.10
+
+environment:
+  sdk: ">=2.7.0 <3.0.0"
+dependencies:
+  flutter_localizations: # 添加国际化
+    sdk: flutter # 添加
+  flutter:
+    sdk: flutter
+  photo_view: any
+  cached_network_image: any
+  flutter_swiper: any
+  dio: any
+  badges: ^2.0.1
+#  flutter_page_indicator:
+  sliding_up_panel: any
+  flutter_staggered_animations: ^1.0.0
+  bot_toast: any
+#  toast: any
+  universal_platform: any
+  provider: any
+  shared_preferences: any
+  flutter_easyhub: any
+#  connectivity: any
+  flutter_picker: any
+  flutter_feather_icons: any
+  outline_material_icons: any
+  fluttericon: any
+  flutter_datetime_picker: any
+  flutter_native_splash: any
+  package_info: any
+  flutter_xupdate: any
+  url_launcher: any
+  path_provider: any
+  flutter_screenutil: ^2.3.1
+  date_format: any
+  material_design_icons_flutter: any
+  flutter_boxicons: any
+  evil_icons_flutter: any
+  flutter_animated_dialog: any
+  eva_icons_flutter: any
+  community_material_icon: any
+  flutter_sticky_header: any
+  device_preview: any
+  image_picker: any
+  image_crop: any
+  left_scroll_actions: any
+  dio_cookie_manager: ^2.0.0
+  image_gallery_saver: any
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: any
+  webview_flutter: ^2.0.4
+  percent_indicator: ^4.2.2
+  share_plus: ^2.1.4
+  html: ^0.14.0+4
+  line_awesome_flutter: ^1.0.1
+  flutter_inappwebview: ^5.3.2
+  ical: ^0.1.4
+  open_file: ^3.2.1
+  flutter_local_notifications: 9.7.1 #待办提醒(9.x为兼容Dart<3.0的最后大版本,精确锁定保证API一致)
+  wakelock: 0.6.2 #番茄专注期间屏幕常亮
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter.
+flutter:
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in
+  # the material Icons class.
+  uses-material-design: true
+  assets:
+    - images/
+  # To add assets to your application, add an assets section, like this:
+  # assets:
+  #   - images/a_dot_burr.jpeg
+  #   - images/a_dot_ham.jpeg
+  # An image asset can refer to one or more resolution-specific "variants", see
+  # https://flutter.dev/assets-and-images/#resolution-aware.
+  # For details regarding adding assets from package dependencies, see
+  # https://flutter.dev/assets-and-images/#from-packages
+  # To add custom fonts to your application, add a fonts section here,
+  # in this "flutter" section. Each entry in this list should have a
+  # "family" key with the font family name, and a "fonts" key with a
+  # list giving the asset and other descriptors for the font. For
+  # example:
+  fonts:
+    - family: CY
+      fonts:
+        - asset: icons/iconfont.ttf
+  #
+  # For details regarding fonts from package dependencies,
+  # see https://flutter.dev/custom-fonts/#from-packages

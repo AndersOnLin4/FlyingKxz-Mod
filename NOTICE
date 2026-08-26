@@ -1,0 +1,22 @@
+矿小助改版 (FlyingKxz Modification)
+Copyright 2026 AndersOnLin4-Design
+
+This product includes software developed by cumtflyingstudio (FlyingKxz project)
+  https://github.com/cumtflyingstudio/FlyingKxz-1.4.10
+  Licensed under the Apache License, Version 2.0
+
+This is an unofficial modification of the original FlyingKxz (矿小助) project.
+It is NOT affiliated with, endorsed by, or connected to FlyingStudio or
+China University of Mining and Technology (CUMT).
+
+Original Android package name has been changed to com.atcumt.kxz.mod
+to allow co-existence with the official application.
+
+Modification author:
+  AndersOnLin4-Design
+  Email: andersonlin1107@gmail.com
+  GitHub: https://github.com/AndersOnLin4
+
+Licensed under the Apache License, Version 2.0 for all original and
+derived code. New standalone modules are additionally available under
+the MIT License (see LICENSE-MIT).
