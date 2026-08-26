@@ -33,7 +33,7 @@
 | 协议 | 原代码遵循 [Apache-2.0](LICENSE)；新增模块遵循 [MIT](LICENSE-MIT) |
 | 原项目 | [cumtflyingstudio/FlyingKxz-1.4.10](https://github.com/cumtflyingstudio/FlyingKxz-1.4.10) |
 
-安装本应用前请卸载官方版矿小助，两者不可共存于同一设备（包名不同但功能类似）。
+安装本应用前无需卸载官方版矿小助，两者可共存于同一设备（包名不同）。
 
 ## 👤 开发者
 
