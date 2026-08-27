@@ -179,8 +179,10 @@ class _CourseCardState extends State<CourseCard> {
           child: Container(
             padding: cardPadding(),
             decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(5),
-                color: cardColor.withOpacity(0.9)
+                borderRadius: BorderRadius.circular(12),
+                color: cardColor.withOpacity(0.72),
+                border: Border.all(
+                    color: Colors.white.withOpacity(0.12), width: 0.5)
             ),
             child: _buildCardInfo(),
           ),

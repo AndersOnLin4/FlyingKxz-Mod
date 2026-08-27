@@ -38,6 +38,10 @@ class _FlyContainerState extends State<FlyContainer> {
           color: Theme.of(context)
               .cardColor
               .withOpacity(widget.transValue??themeProvider.transCard),
+          border: Border.all(
+              color: Colors.white.withOpacity(
+                  Theme.of(context).brightness == Brightness.dark ? 0.06 : 0.15),
+              width: 0.5),
           boxShadow: [
             boxShadowMain
           ]),

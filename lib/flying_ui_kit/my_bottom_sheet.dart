@@ -846,8 +846,8 @@ class FrostCard extends StatelessWidget {
               color: bg.withOpacity(op),
               borderRadius: BorderRadius.circular(radius),
               border: Border.all(
-                  color: Colors.white
-                      .withOpacity(Theme.of(context).brightness == Brightness.dark ? 0.06 : 0.35)),
+                  color: Colors.white.withOpacity(
+                      Theme.of(context).brightness == Brightness.dark ? 0.06 : 0.3)),
               boxShadow: [
                 BoxShadow(
                     color: Colors.black.withOpacity(0.08),

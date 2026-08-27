@@ -52,8 +52,13 @@ void main() {
       Global.goalList = GoalData.goalJsonDecode(Prefs.goalData);
     }
     ThemeProvider.init(); // 初始化主题
-    Cumt.getInstance().init(); //初始化爬虫模块
-    TodoNotify.init(); //初始化待办提醒并调度通知
+    //延迟非关键初始化，优化首帧加载速度
+    Future.delayed(Duration(milliseconds: 500), () {
+      Cumt.getInstance().init(); //初始化爬虫模块
+      TodoNotify.init(); //初始化待办提醒并调度通知
+      try { ExamWidgetService.update(); } catch (e) {}
+      try { AchievementService.checkAll(); } catch (e) {}
+    });
     runApp(MyApp()); //启动App
   });
 }
