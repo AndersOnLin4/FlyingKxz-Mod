@@ -59,6 +59,8 @@ class Prefs{
   static String _pomodoroRounds = "pomodoroRounds";//自动轮数
   static String _pomodoroSessions = "pomodoroSessions";//番茄会话记录(json)
   static String _dndEnabled = "dndEnabled";//勿扰时段开关
+  static String _dndStart = "dndStart";//勿扰开始小时
+  static String _dndEnd = "dndEnd";//勿扰结束小时
   static String _catchUpRepeat = "catchUpRepeat";//补生成错过的周期任务
   static String _todoTemplates = "todoTemplates";//待办模板(json)
   static String _followSystemDark = "followSystemDark";//跟随系统深色
@@ -117,6 +119,8 @@ class Prefs{
   static int get pomodoroRounds => prefs.getInt(_pomodoroRounds);
   static String get pomodoroSessions => prefs.getString(_pomodoroSessions);
   static bool get dndEnabled => prefs.getBool(_dndEnabled);
+  static int get dndStart => prefs.getInt(_dndStart) ?? 23;
+  static int get dndEnd => prefs.getInt(_dndEnd) ?? 7;
   static bool get catchUpRepeat => prefs.getBool(_catchUpRepeat);
   static String get todoTemplates => prefs.getString(_todoTemplates);
   static bool get followSystemDark => prefs.getBool(_followSystemDark);
@@ -174,6 +178,8 @@ class Prefs{
   static set pomodoroRounds(int value) =>prefs.setInt(_pomodoroRounds, value);
   static set pomodoroSessions(String value) =>prefs.setString(_pomodoroSessions, value);
   static set dndEnabled(bool value) =>prefs.setBool(_dndEnabled, value);
+  static set dndStart(int value) =>prefs.setInt(_dndStart, value);
+  static set dndEnd(int value) =>prefs.setInt(_dndEnd, value);
   static set catchUpRepeat(bool value) =>prefs.setBool(_catchUpRepeat, value);
   static set todoTemplates(String value) =>prefs.setString(_todoTemplates, value);
   static set followSystemDark(bool value) =>prefs.setBool(_followSystemDark, value);

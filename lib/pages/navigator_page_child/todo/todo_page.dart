@@ -87,8 +87,9 @@ class _TodoPageState extends State<TodoPage>
 
   @override
   void deactivate() {
-    //从组件树移除时同步停表，避免遗留计时器
+    //从组件树移除时同步停表+收起键盘
     timer?.cancel();
+    FocusScope.of(context).unfocus();
     super.deactivate();
   }
 
@@ -139,7 +140,7 @@ class _TodoPageState extends State<TodoPage>
     TodoNotify.rescheduleAll();
     sendInfo('待办', '快速添加了待办:' + newTodo.title);
     quickController.clear();
-    FocusScope.of(context).requestFocus(FocusNode());
+    FocusScope.of(context).unfocus();
     refreshLists();
     setState(() {});
     showToast('已添加');
@@ -217,9 +218,24 @@ class _TodoPageState extends State<TodoPage>
         systemOverlayStyle: themeProvider.simpleMode
             ? SystemUiOverlayStyle.dark
             : SystemUiOverlayStyle.light,
-        leading: Container(),
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
+        leading: IconButton(
+          icon: Icon(
+            Icons.beach_access_rounded,
+            color: TodoData.slackToday()
+                ? themeProvider.colorMain
+                : themeProvider.colorNavText.withOpacity(0.4),
+            size: fontSizeMain40 * 1.2,
+          ),
+          tooltip: '摆烂模式',
+          onPressed: () {
+            bool newState = !TodoData.slackToday();
+            TodoData.setSlackToday(newState);
+            if (newState) AchievementService.markFlagAndCheck('slackUsed');
+            showToast(newState ? '摆烂模式已开启' : '摆烂模式已关闭');
+            refreshLists();
+            setState(() {});
+          },
+        ),
         title: FlyText.title45('待办',
             color: themeProvider.colorNavText, fontWeight: FontWeight.w600),
         actions: [
@@ -442,6 +458,7 @@ class _TodoPageState extends State<TodoPage>
 
   //快速添加输入条
   Widget quickAddBar() {
+    FocusNode _quickFocus = FocusNode();
     return Container(
       padding:
           EdgeInsets.fromLTRB(spaceCardPaddingRL, 0, spaceCardPaddingTB / 2, 0),
@@ -453,12 +470,16 @@ class _TodoPageState extends State<TodoPage>
           Expanded(
             child: TextField(
               controller: quickController,
+              focusNode: _quickFocus,
               style: TextStyle(fontSize: fontSizeMain40,color: themeProvider.colorNavText),
               decoration: InputDecoration(
                   hintStyle: TextStyle(fontSize: fontSizeMain40),
                   border: InputBorder.none,
                   hintText: '快速添加待办，回车或点右侧 +'),
-              onSubmitted: (_) => quickAdd(),
+              onSubmitted: (_) {
+                quickAdd();
+                _quickFocus.unfocus();
+              },
             ),
           ),
           InkWell(
@@ -838,6 +859,7 @@ class _TodoPageState extends State<TodoPage>
             ),
             Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   //标题+等级
