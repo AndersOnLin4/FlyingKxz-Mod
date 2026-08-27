@@ -579,11 +579,62 @@ class _TodoPageState extends State<TodoPage>
                 Center(
                   child: FlyText.title45('提醒与模式', fontWeight: FontWeight.bold),
                 ),
-                switchRow('勿扰时段', '23:00 - 次日07:00 不弹待办提醒\n系统通知将自动顺延到 07:00',
+                switchRow('勿扰时段', '不弹待办提醒，系统通知自动顺延',
                     dnd, (v) {
                   setSheetState(() => dnd = v);
                   setState(() => Prefs.dndEnabled = v);
                 }),
+                //勿扰自定义时段选择
+                if (dnd)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(0, 0, 0, spaceCardPaddingTB / 2),
+                    child: Row(
+                      children: [
+                        SizedBox(width: spaceCardPaddingRL,),
+                        FlyText.main35('时段  ',
+                            color: themeProvider.colorNavText.withOpacity(0.5)),
+                        Expanded(child: Container()),
+                        InkWell(
+                          onTap: () => _pickDndHour(true, (h) {
+                            setState(() => Prefs.dndStart = h);
+                            setSheetState(() {});
+                          }),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: fontSizeTip33, vertical: fontSizeTip33 / 3),
+                            decoration: BoxDecoration(
+                                color: themeProvider.colorMain.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(100)),
+                            child: FlyText.main35(
+                                '${Prefs.dndStart}:00',
+                                color: themeProvider.colorMain),
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: fontSizeTip33 / 2),
+                          child: FlyText.main35('→',
+                              color: themeProvider.colorNavText.withOpacity(0.4)),
+                        ),
+                        InkWell(
+                          onTap: () => _pickDndHour(false, (h) {
+                            setState(() => Prefs.dndEnd = h);
+                            setSheetState(() {});
+                          }),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: fontSizeTip33, vertical: fontSizeTip33 / 3),
+                            decoration: BoxDecoration(
+                                color: themeProvider.colorMain.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(100)),
+                            child: FlyText.main35(
+                                '${Prefs.dndEnd}:00',
+                                color: themeProvider.colorMain),
+                          ),
+                        ),
+                        SizedBox(width: spaceCardPaddingRL,),
+                      ],
+                    ),
+                  ),
                 switchRow('补生成错过的周期任务', '开启：关机/杀后台错过的周期保留为"已过期"供回顾\n关闭：自动顺延到最近一个未来周期(推荐)',
                     catchUp, (v) {
                   setSheetState(() => catchUp = v);
@@ -634,6 +685,33 @@ class _TodoPageState extends State<TodoPage>
         ),
         Switch(value: value, activeColor: themeProvider.colorMain, onChanged: onChanged)
       ],
+    );
+  }
+
+  //选择勿扰小时数(磨砂弹窗)
+  void _pickDndHour(bool isStart, ValueChanged<int> onPicked) {
+    showFrostedDialog(
+      context: context,
+      builder: (ctx) => SizedBox(
+        height: 300,
+        child: GridView.count(
+          crossAxisCount: 4,
+          padding: EdgeInsets.all(spaceCardPaddingRL),
+          children: [
+            for (int h = 0; h < 24; h++)
+              InkWell(
+                onTap: () { onPicked(h); Navigator.pop(ctx); },
+                borderRadius: BorderRadius.circular(borderRadiusValue),
+                child: Center(
+                  child: FlyText.main40('${h}:00',
+                      color: h == (isStart ? Prefs.dndStart : Prefs.dndEnd)
+                          ? themeProvider.colorMain
+                          : themeProvider.colorNavText.withOpacity(0.6)),
+                ),
+              )
+          ],
+        ),
+      ),
     );
   }
 
@@ -795,7 +873,6 @@ class _TodoPageState extends State<TodoPage>
     return Dismissible(
       key: ValueKey(todo.id.toString() + '_' + todo.done.toString()),
       confirmDismiss: (direction) async {
-        //不真正移除，仅执行对应快捷操作
         if (direction == DismissDirection.startToEnd) {
           toggleDone(todo);
         } else {
@@ -828,70 +905,70 @@ class _TodoPageState extends State<TodoPage>
         ]),
       ),
       child: InkWell(
-      onTap: () => edit(todo),
-      onLongPress: () => delete(todo),
-      child: Container(
-        margin: EdgeInsets.fromLTRB(spaceCardPaddingRL / 2, 0,
-            spaceCardPaddingRL / 2, spaceCardPaddingTB),
-        padding: EdgeInsets.fromLTRB(spaceCardPaddingRL / 2, spaceCardPaddingTB / 2,
-            spaceCardPaddingRL / 2, spaceCardPaddingTB / 2),
-        decoration: BoxDecoration(
-            color: Theme.of(context).cardColor.withOpacity(themeProvider.transCard),
-            borderRadius: BorderRadius.circular(borderRadiusValue),
-            border: Border.all(color: Colors.white.withOpacity(0.08), width: 0.5),
-            boxShadow: [boxShadowMain]),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            //完成按钮
-            InkWell(
-              onTap: () => toggleDone(todo),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(0, 0, spaceCardPaddingTB / 2, 0),
-                child: Icon(
-                  todo.done ? Icons.check_circle : Icons.radio_button_unchecked,
-                  size: fontSizeMain40 * 1.2,
-                  color: todo.done
-                      ? themeProvider.colorMain
-                      : themeProvider.colorNavText.withOpacity(0.3),
+        onTap: () => edit(todo),
+        onLongPress: () => delete(todo),
+        child: Container(
+          margin: EdgeInsets.fromLTRB(spaceCardPaddingRL / 2, 0,
+              spaceCardPaddingRL / 2, spaceCardPaddingTB),
+          padding: EdgeInsets.symmetric(
+              horizontal: spaceCardPaddingRL / 2,
+              vertical: spaceCardPaddingTB / 2),
+          decoration: BoxDecoration(
+              color: Theme.of(context).cardColor.withOpacity(themeProvider.transCard),
+              borderRadius: BorderRadius.circular(borderRadiusValue),
+              border: Border.all(color: Colors.white.withOpacity(0.08), width: 0.5),
+              boxShadow: [boxShadowMain]),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                InkWell(
+                  onTap: () => toggleDone(todo),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(0, 0, spaceCardPaddingTB / 2, 0),
+                    child: Icon(
+                      todo.done ? Icons.check_circle : Icons.radio_button_unchecked,
+                      size: fontSizeMain40 * 1.2,
+                      color: todo.done
+                          ? themeProvider.colorMain
+                          : themeProvider.colorNavText.withOpacity(0.3),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  //标题+等级
-                  Row(
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      priorityTag(todo),
-                      SizedBox(width: spaceCardPaddingTB / 2,),
-                      Expanded(
-                        child: FlyText.main35(todo.title,
-                            maxLine: 2,
-                            fontWeight: FontWeight.w500,
-                            color: mainColor.withOpacity(textTrans)),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          priorityTag(todo),
+                          SizedBox(width: spaceCardPaddingTB / 2,),
+                          Expanded(
+                            child: FlyText.main35(todo.title,
+                                maxLine: 2,
+                                fontWeight: FontWeight.w500,
+                                color: mainColor.withOpacity(textTrans)),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  SizedBox(height: spaceCardPaddingTB / 2,),
-                  //标签行
-                  Wrap(
-                    spacing: spaceCardPaddingTB,
-                    runSpacing: spaceCardPaddingTB / 4,
-                    children: [
-                      deadlineTag(todo),
-                      remindTag(todo),
-                      repeatTag(todo)
-                    ],
-                  ),
-                  //过期快捷延期(非周期任务)
-                  (todo.overdue && !todo.repeating)
-                      ? Padding(
-                          padding:
-                              EdgeInsets.fromLTRB(0, spaceCardPaddingTB / 3, 0, 0),
+                      //仅有标签时才显示间距和标签行，防止空标签把标题推上去
+                      if (todo.deadline != null || todo.remindTime != null || todo.repeating) ...[
+                        SizedBox(height: spaceCardPaddingTB / 2,),
+                        Wrap(
+                          spacing: spaceCardPaddingTB,
+                          runSpacing: spaceCardPaddingTB / 4,
+                          children: [
+                            deadlineTag(todo),
+                            remindTag(todo),
+                            repeatTag(todo)
+                          ],
+                        ),
+                      ],
+                      if (todo.overdue && !todo.repeating)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(0, spaceCardPaddingTB / 3, 0, 0),
                           child: Row(
                             children: [
                               extendButton(todo, 1),
@@ -899,18 +976,17 @@ class _TodoPageState extends State<TodoPage>
                               extendButton(todo, 3)
                             ],
                           ),
-                        )
-                      : Container()
-                ],
-              ),
-            )
-          ],
+                        ),
+                    ],
+                  ),
+                )
+              ],
+            ),
+          ),
         ),
-      ),
       ),
     );
   }
-
   //等级标签
   Widget priorityTag(TodoData todo) {
     //无灰 低绿 中蓝 高红(中/高色相拉开,一眼可辨)
