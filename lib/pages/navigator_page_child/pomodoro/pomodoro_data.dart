@@ -64,7 +64,7 @@ class PomodoroData {
 
   //完成一次专注(含标签与绑定任务)
   static void addSession(int minutes,
-      {String tag = '', String todoTitle = ''}) {
+      {String tag = '', String todoTitle = '', bool interrupted = false}) {
     if (minutes <= 0) return;
     Prefs.pomodoroTotalCnt = totalCount + 1;
     Prefs.pomodoroTotalMin = totalMinutes + minutes;
@@ -93,6 +93,7 @@ class PomodoroData {
       'm': minutes,
       'tag': tag ?? '',
       'todo': todoTitle ?? '',
+      'itr': interrupted,
     });
     while (list.length > 200) {
       list.removeAt(0);

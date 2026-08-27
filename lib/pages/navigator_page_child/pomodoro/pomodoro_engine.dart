@@ -154,10 +154,19 @@ class PomodoroEngine extends ChangeNotifier {
     notifyListeners();
   }
 
-  //放弃当前阶段并复位
+  //放弃当前阶段并复位(中断也计入累计)
   void abandon() {
     _timer?.cancel();
     _timer = null;
+    //如果正在专注中，把已专注时长计入统计
+    if (!inRest && running && totalSeconds != null && remainSeconds != null) {
+      int elapsedSec = totalSeconds - remainSeconds;
+      if (elapsedSec > 60) {
+        //专注超过1分钟才计入
+        PomodoroData.addSession(elapsedSec ~/ 60,
+            tag: currentTag, todoTitle: currentTask, interrupted: true);
+      }
+    }
     doneRounds = 0;
     inRest = false;
     running = false;

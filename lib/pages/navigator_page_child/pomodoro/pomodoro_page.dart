@@ -235,18 +235,18 @@ Widget statCard() {
                         spaceCardPaddingTB / 3, spaceCardPaddingRL * 0.6, spaceCardPaddingTB / 3),
                     decoration: BoxDecoration(
                         color: selected == opt
-                            ? themeProvider.colorMain.withOpacity(locked?0.08:0.15)
-                            : Theme.of(context).disabledColor.withOpacity(locked?0.3:1),
+                            ? themeProvider.colorMain
+                            : Colors.black.withOpacity(locked ? 0.3 : 0.5),
                         borderRadius: BorderRadius.circular(100),
                         border: Border.all(
                             color: selected == opt
-                                ? themeProvider.colorMain.withOpacity(locked?0.4:1)
-                                : Colors.transparent,
-                            width: 2)),
+                                ? themeProvider.colorMain
+                                : Colors.white.withOpacity(locked ? 0.08 : 0.15),
+                            width: 1)),
                     child: FlyText.main35('$opt',
                         color: selected == opt
-                            ? themeProvider.colorMain
-                            : themeProvider.colorNavText.withOpacity(0.6)),
+                            ? Colors.white
+                            : Colors.white.withOpacity(locked ? 0.4 : 0.75)),
                   ),
                 )
             ],
@@ -294,7 +294,9 @@ Widget statCard() {
                     padding:
                         EdgeInsets.symmetric(horizontal: spaceCardPaddingRL * 0.5, vertical: spaceCardPaddingTB / 3),
                     decoration: BoxDecoration(
-                        color: Theme.of(context).disabledColor,
+                        color: themeProvider.darkMode || !themeProvider.simpleMode
+                            ? Colors.black.withOpacity(0.5)
+                            : Colors.black.withOpacity(0.08),
                         borderRadius: BorderRadius.circular(borderRadiusValue)),
                     child: Row(
                       children: [
