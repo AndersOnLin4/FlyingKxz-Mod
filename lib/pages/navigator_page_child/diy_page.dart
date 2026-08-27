@@ -13,6 +13,7 @@ import 'package:flying_kxz/flying_ui_kit/toast.dart';
 import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_data.dart';
 import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_engine.dart';
 import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_page.dart';
+import 'package:flying_kxz/pages/navigator_page_child/al_messenger/al_messenger_page.dart';
 import 'package:flying_kxz/pages/navigator_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page_child/exam/exam_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page_child/score/score_page.dart';
@@ -90,6 +91,7 @@ class _DiyPageState extends State<DiyPage> with AutomaticKeepAliveClientMixin {
                                   funcButton(imageResource: 'images/chengji.png',title: '成绩',color:colorFuncButton[5],subTitle: '自动计算、自由筛选',onTap: ()=>toScorePage(context)),
                                   funcButton(imageResource: 'images/xiaocheng.png',title: '考试',color:colorFuncButton[1],subTitle: '倒计时、云端导入',onTap: ()=>toExamListPage(context)),
                                   funcButton(imageResource: 'images/kongjiaoshi.png',title: '空教室',color:colorFuncButton[0],subTitle: '按节次找自习去处',onTap: ()=>toEmptyRoomPage(context)),
+                                  funcButton(imageResource: 'images/tongxunlu.png',title: 'AL矿信通',color:colorFuncButton[4],subTitle: '收藏照片/链接 快速跳转',onTap: ()=>toAlMessengerPage(context)),
                                   funcButton(imageResource: 'images/help.png',title: '学习足迹',color:colorFuncButton[2],subTitle: '学期日记 · 本地长图',onTap: ()=>toTimelinePage(context)),
                                 ],
                               )

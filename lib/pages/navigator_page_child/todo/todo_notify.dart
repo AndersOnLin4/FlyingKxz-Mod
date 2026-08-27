@@ -25,26 +25,27 @@ class TodoNotify {
   static FlutterLocalNotificationsPlugin _plugin;
   static bool _inited = false;
 
-  ///勿扰时段判断
+  ///勿扰时段判断(支持自定义起止小时)
   static bool inDnd([DateTime at]) {
     if (!(Prefs.dndEnabled ?? true)) return false;
     DateTime t = at ?? DateTime.now();
     int h = t.hour;
-    int startHour = 23;
-    int endHour = 7;
-    //23:00~次日07:00
-    return h >= startHour || h < endHour;
+    int startHour = Prefs.dndStart ?? 23;
+    int endHour = Prefs.dndEnd ?? 7;
+    if (startHour == endHour) return false;
+    //跨午夜场景
+    if (startHour > endHour) return h >= startHour || h < endHour;
+    return h >= startHour && h < endHour;
   }
 
-  //把触发时间调整到勿扰结束点(07:00)
+  //把触发时间调整到勿扰结束点
   static DateTime adjustForDnd(DateTime dt) {
     if (!inDnd(dt)) return dt;
-    if (dt.hour < 7) {
-      //凌晨→当天07:00
-      return DateTime(dt.year, dt.month, dt.day, 7, 0);
+    int endHour = Prefs.dndEnd ?? 7;
+    if (dt.hour < endHour) {
+      return DateTime(dt.year, dt.month, dt.day, endHour, 0);
     }
-    //深夜→次日07:00
-    return DateTime(dt.year, dt.month, dt.day, 7, 0).add(Duration(days: 1));
+    return DateTime(dt.year, dt.month, dt.day, endHour, 0).add(Duration(days: 1));
   }
 
   ///初始化通知模块，并调度所有未触发的待办提醒
