@@ -53,7 +53,9 @@ void _alLoad() {
   if (_alEntries.isEmpty) {
     _alEntries.addAll([
       AlEntry(title: '校园邮箱', value: 'https://mail.cumt.edu.cn/', type: AlEntryType.link),
-      AlEntry(title: '教务系统', value: 'https://authserver.cumt.edu.cn/authserver/login?service=https%3A//portal.cumt.edu.cn/casservice%3Fdestination_path%3Dhttps%253A//portal.cumt.edu.cn/', type: AlEntryType.link),
+      AlEntry(title: '教务系统', value: 'https://authserver.cumt.edu.cn/authserver/login', type: AlEntryType.link),
+      AlEntry(title: '校历', value: 'https://jwb.cumt.edu.cn/', type: AlEntryType.link),
+      AlEntry(title: '班车时刻表', value: 'https://www.cumt.edu.cn/', type: AlEntryType.link),
     ]);
     _alSave();
   }
@@ -353,11 +355,19 @@ class _AlMessengerDetailPageState extends State<AlMessengerDetailPage> {
             Expanded(
               child: _alEntries.isEmpty
                   ? Center(child: FlyText.miniTip30('暂无收藏\n点右上角添加', textAlign: TextAlign.center))
-                  : ReorderableListView.builder(
-                      physics: BouncingScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(spaceCardMarginRL, spaceCardPaddingTB, spaceCardMarginRL, spaceCardMarginBigTB*3),
-                      itemCount: _alEntries.length,
-                      onReorder: (oldIdx, newIdx) {
+                : ReorderableListView.builder(
+                    physics: BouncingScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(spaceCardMarginRL, spaceCardPaddingTB, spaceCardMarginRL, spaceCardMarginBigTB*3),
+                    itemCount: _alEntries.length,
+                    proxyDecorator: (child, index, animation) {
+                      return Material(
+                        color: Theme.of(context).cardColor.withOpacity(0.95),
+                        elevation: 4,
+                        borderRadius: BorderRadius.circular(borderRadiusValue),
+                        child: child,
+                      );
+                    },
+                    onReorder: (oldIdx, newIdx) {
                         setState(() {
                           if (newIdx > oldIdx) newIdx--;
                           var item = _alEntries.removeAt(oldIdx);
