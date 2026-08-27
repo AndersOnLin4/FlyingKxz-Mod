@@ -305,12 +305,12 @@ class _ExamViewState extends State<ExamView> with AutomaticKeepAliveClientMixin{
                 SizedBox(height: spaceCardPaddingTB/2,),
                 LinearPercentIndicator(
                   animation: true,
-                  lineHeight: 7,
-                  animationDuration: 500,
+                  lineHeight: 8,
+                  animationDuration: 600,
                   percent: percent,
-                  barRadius: Radius.circular(10),
+                  barRadius: Radius.circular(8),
                   progressColor: colorLine,
-                  backgroundColor: Theme.of(context).unselectedWidgetColor.withOpacity(0.2),
+                  backgroundColor: Theme.of(context).unselectedWidgetColor.withOpacity(0.15),
                 ),
                 SizedBox(height: spaceCardPaddingTB/2,),
                 //考试地点 + 考试时间

@@ -697,6 +697,7 @@ class _GoalPageState extends State<GoalPage>
             color:
                 Theme.of(context).cardColor.withOpacity(themeProvider.transCard),
             borderRadius: BorderRadius.circular(borderRadiusValue),
+            border: Border.all(color: Colors.white.withOpacity(0.08), width: 0.5),
             boxShadow: [boxShadowMain]),
         child: Column(
           children: [
@@ -740,13 +741,13 @@ class _GoalPageState extends State<GoalPage>
             //时间进度条
             LinearPercentIndicator(
               animation: true,
-              lineHeight: 7,
-              animationDuration: 500,
+              lineHeight: 8,
+              animationDuration: 600,
               percent: goal.done ? 1.0 : percent,
-              barRadius: Radius.circular(10),
+              barRadius: Radius.circular(8),
               progressColor: goal.done ? Colors.grey : colorLine,
               backgroundColor:
-                  Theme.of(context).unselectedWidgetColor.withOpacity(0.2),
+                  Theme.of(context).unselectedWidgetColor.withOpacity(0.15),
             ),
             SizedBox(height: spaceCardPaddingTB / 2,),
             //关联待办进度(目标驱动)

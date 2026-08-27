@@ -261,17 +261,25 @@ class _DiyPageState extends State<DiyPage> with AutomaticKeepAliveClientMixin {
       padding: EdgeInsets.fromLTRB(0,0, spaceCardPaddingTB, spaceCardPaddingTB),
       child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(borderRadiusValue),
         child: FlyContainer(
-          padding: EdgeInsets.fromLTRB(spaceCardMarginRL, spaceCardPaddingTB,0, spaceCardPaddingTB),
+          padding: EdgeInsets.fromLTRB(spaceCardMarginRL, spaceCardPaddingTB*1.2,0, spaceCardPaddingTB*1.2),
           child: Row(
             children: [
               Container(
-                width: fontSizeMini38*2.5,
-                height: fontSizeMini38*2.5,
-                padding: EdgeInsets.all(fontSizeMini38/2),
+                width: fontSizeMini38*3,
+                height: fontSizeMini38*3,
+                padding: EdgeInsets.all(fontSizeMini38*0.6),
                 decoration: BoxDecoration(
                     color: color,
-                    borderRadius: BorderRadius.circular(200)
+                    borderRadius: BorderRadius.circular(borderRadiusValue*0.8),
+                    boxShadow: [
+                      BoxShadow(
+                          color: color.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: Offset(0,2)
+                      )
+                    ]
                 ),
                 child: Image.asset(
                   imageResource,
@@ -279,12 +287,15 @@ class _DiyPageState extends State<DiyPage> with AutomaticKeepAliveClientMixin {
                 ),
               ),
               SizedBox(width: ScreenUtil().setWidth(deviceWidth/40),),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FlyText.main35(title,fontWeight: FontWeight.bold,color: themeProvider.colorNavText,),
-                  FlyText.mini30(subTitle,color: themeProvider.colorNavText.withOpacity(0.5),)
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FlyText.main40(title,fontWeight: FontWeight.bold,color: themeProvider.colorNavText,),
+                    SizedBox(height: fontSizeTip33/5,),
+                    FlyText.mini30(subTitle,color: themeProvider.colorNavText.withOpacity(0.45),)
+                  ],
+                ),
               )
             ],
           ),

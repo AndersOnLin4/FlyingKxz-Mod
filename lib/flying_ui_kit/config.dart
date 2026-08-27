@@ -15,7 +15,7 @@ void initConfigInfo(){
   colorLoginPageMain = Color.fromARGB(255, 40,216,161);
 
 
-  borderRadiusValue = 10;
+  borderRadiusValue = 16;
   colorLessonCard = [
     Color.fromARGB(255, 102,204,153),
     Color(0xFF6699FF),

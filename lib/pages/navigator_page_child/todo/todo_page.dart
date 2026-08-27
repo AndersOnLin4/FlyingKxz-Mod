@@ -332,6 +332,17 @@ class _TodoPageState extends State<TodoPage>
     }
     courseProvider = courseProvider ?? new CourseProvider();
     var nowDate = DateTime.now();
+    
+    //开学前检查：当前日期早于开学日期时不显示课表
+    if (courseProvider.admissionDate != null &&
+        nowDate.isBefore(courseProvider.admissionDate)) {
+      int daysLeft =
+          courseProvider.admissionDate.difference(nowDate).inDays + 1;
+      return summaryRow(Icons.school,
+          '假期中 · 距开学还有 $daysLeft 天',
+          themeProvider.colorNavText.withOpacity(0.4));
+    }
+    
     List<CourseData> curCourses = [];
     if (courseProvider.curWeek >= 1 && courseProvider.curWeek <= 22) {
       for (var course in courseProvider.info[courseProvider.curWeek]) {
@@ -806,6 +817,7 @@ class _TodoPageState extends State<TodoPage>
         decoration: BoxDecoration(
             color: Theme.of(context).cardColor.withOpacity(themeProvider.transCard),
             borderRadius: BorderRadius.circular(borderRadiusValue),
+            border: Border.all(color: Colors.white.withOpacity(0.08), width: 0.5),
             boxShadow: [boxShadowMain]),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
