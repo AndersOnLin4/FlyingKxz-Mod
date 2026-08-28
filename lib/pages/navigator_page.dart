@@ -16,7 +16,6 @@ import 'package:flying_kxz/Model/global.dart';
 import 'package:flying_kxz/Model/prefs.dart';
 import 'package:flying_kxz/net_request/cumt_login.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page.dart';
-import 'package:flying_kxz/pages/navigator_page_child/goal/goal_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/myself_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/todo/todo_notify.dart';
 import 'package:flying_kxz/pages/navigator_page_child/todo/todo_page.dart';
@@ -101,12 +100,11 @@ class FlyNavigatorPageState extends State<FlyNavigatorPage> with AutomaticKeepAl
     return FlyNavBackground(
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          body: PageView(
+body: PageView(
             physics: NeverScrollableScrollPhysics(),
             children: [
               TodoPage(),
               CoursePage(),
-              GoalPage(),
               // InfoPage(),
               DiyPage(),
               MyselfPage(),
@@ -129,7 +127,6 @@ class FlyNavigatorPageState extends State<FlyNavigatorPage> with AutomaticKeepAl
               items: [
                 _bottomNavigationBar('待办',FeatherIcons.home,),
                 _bottomNavigationBar('课表',Icons.calendar_today,),
-                _bottomNavigationBar('目标',Icons.track_changes,),
                 // _bottomNavigationBar("资讯", Icons.article_outlined,badgeShowList[1]),
                 _bottomNavigationBar('发现',OMIcons.explore,),
                 _bottomNavigationBar('我的',Icons.person_outline,),

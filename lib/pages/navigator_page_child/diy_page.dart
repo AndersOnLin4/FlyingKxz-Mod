@@ -9,16 +9,21 @@ import 'package:flying_kxz/flying_ui_kit/Text/text.dart';
 import 'package:flying_kxz/flying_ui_kit/Theme/theme.dart';
 import 'package:flying_kxz/flying_ui_kit/config.dart';
 import 'package:flying_kxz/flying_ui_kit/container.dart';
+import 'package:flying_kxz/flying_ui_kit/hold_button.dart';
+import 'package:flying_kxz/flying_ui_kit/my_bottom_sheet.dart';
 import 'package:flying_kxz/flying_ui_kit/toast.dart';
+import 'package:flying_kxz/Model/prefs.dart';
 import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_data.dart';
 import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_engine.dart';
+import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_focus_page.dart';
+import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_float.dart';
+import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_overlay.dart';
 import 'package:flying_kxz/pages/navigator_page_child/al_messenger/al_messenger_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_page.dart';
-import 'package:flying_kxz/pages/navigator_page_child/al_messenger/al_messenger_page.dart';
-import 'package:flying_kxz/pages/navigator_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page_child/exam/exam_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/diy_page_child/score/score_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/empty_room/empty_room_page.dart';
+import 'package:flying_kxz/pages/navigator_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/timeline/timeline_page.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:provider/provider.dart';
@@ -64,6 +69,19 @@ class _DiyPageState extends State<DiyPage> with AutomaticKeepAliveClientMixin {
         centerTitle: true,
         backgroundColor: Colors.transparent,
         title: FlyText.title45('发现',color:themeProvider.colorNavText,fontWeight: FontWeight.w600,),
+        actions: [
+          InkWell(
+            onTap: showOrderSheet,
+            child: Padding(
+              padding: EdgeInsets.only(right: spaceCardPaddingRL),
+              child: Center(
+                child: Icon(Icons.tune,
+                    size: fontSizeMain40 * 1.1,
+                    color: themeProvider.colorNavText.withOpacity(0.5)),
+              ),
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -77,31 +95,34 @@ class _DiyPageState extends State<DiyPage> with AutomaticKeepAliveClientMixin {
                     child: Wrap(
                       runSpacing: spaceCardMarginBigTB,
                       children: [
-                        //番茄钟大卡片(可直接操作)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(spaceCardMarginRL, 0, spaceCardMarginRL, 0),
-                          child: pomodoroCard(),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(spaceCardMarginRL, 0, spaceCardMarginRL, 0),
-                          child: AlMessengerCard(),
-                        ),
-                        //功能按钮区
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(spaceCardMarginRL, 0, 0, 0),
-                          child: Column(
-                            children: [
-                              Wrap(
+                        for (String key in _orderedCards()) ...[
+                          if (key == 'pomo')
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(spaceCardMarginRL, 0, spaceCardMarginRL, 0),
+                              child: pomodoroCard(),
+                            ),
+                          if (key == 'al')
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(spaceCardMarginRL, 0, spaceCardMarginRL, 0),
+                              child: AlMessengerCard(),
+                            ),
+                          if (key == 'func')
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(spaceCardMarginRL, 0, 0, 0),
+                              child: Column(
                                 children: [
-                                  funcButton(imageResource: 'images/chengji.png',title: '成绩',color:colorFuncButton[5],subTitle: '自动计算、自由筛选',onTap: ()=>toScorePage(context)),
-                                  funcButton(imageResource: 'images/xiaocheng.png',title: '考试',color:colorFuncButton[1],subTitle: '倒计时、云端导入',onTap: ()=>toExamListPage(context)),
-                                  funcButton(imageResource: 'images/kongjiaoshi.png',title: '空教室',color:colorFuncButton[0],subTitle: '按节次找自习去处',onTap: ()=>toEmptyRoomPage(context)),
-                                  funcButton(imageResource: 'images/help.png',title: '学习足迹',color:colorFuncButton[2],subTitle: '学期日记 · 本地长图',onTap: ()=>toTimelinePage(context)),
+                                  Wrap(
+                                    children: [
+                                      funcButton(imageResource: 'images/chengji.png',title: '成绩',color:colorFuncButton[5],subTitle: '自动计算、自由筛选',onTap: ()=>toScorePage(context)),
+                                      funcButton(imageResource: 'images/xiaocheng.png',title: '考试',color:colorFuncButton[1],subTitle: '倒计时、云端导入',onTap: ()=>toExamListPage(context)),
+                                      funcButton(imageResource: 'images/kongjiaoshi.png',title: '空教室',color:colorFuncButton[0],subTitle: '按节次找自习去处',onTap: ()=>toEmptyRoomPage(context)),
+                                      funcButton(imageResource: 'images/help.png',title: '学习足迹',color:colorFuncButton[2],subTitle: '学期日记 · 本地长图',onTap: ()=>toTimelinePage(context)),
+                                    ],
+                                  )
                                 ],
-                              )
-                            ],
-                          ),
-                        ),
+                              ),
+                            ),
+                        ],
                       ],
                     ),
                   ),
@@ -111,6 +132,96 @@ class _DiyPageState extends State<DiyPage> with AutomaticKeepAliveClientMixin {
           )
         ],
       ),
+    );
+  }
+
+  //发现页卡片顺序(持久化)：pomo/al/func
+  List<String> _orderedCards() {
+    String raw = Prefs.discoverOrder;
+    if (raw == null || raw.isEmpty) return ['pomo', 'al', 'func'];
+    var list = raw.split(',').where((s) => s.isNotEmpty).toList();
+    for (String k in ['pomo', 'al', 'func']) {
+      if (!list.contains(k)) list.add(k);
+    }
+    return list;
+  }
+
+  //排序面板(居中弹窗，行高加大，带拖动手柄)
+  void showOrderSheet() {
+    List<String> order = _orderedCards();
+    Map<String, String> names = {'pomo': '番茄钟', 'al': '矿信通', 'func': '四小模块'};
+    showFrostedDialog(
+      context: context,
+      builder: (sheetContext) {
+        return StatefulBuilder(builder: (context, setSheetState) {
+          return Container(
+            width: MediaQuery.of(context).size.width * 0.86,
+            padding: EdgeInsets.all(spaceCardPaddingRL),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(
+                    child: FlyText.title45('卡片顺序',
+                        fontWeight: FontWeight.bold, color: themeProvider.colorNavText)),
+                SizedBox(height: spaceCardPaddingTB / 2,),
+                FlyText.miniTip30('长按右侧手柄拖动排序，立即生效'),
+                SizedBox(height: spaceCardPaddingTB,),
+                ReorderableListView(
+                  shrinkWrap: true,
+                  buildDefaultDragHandles: false,
+                  onReorder: (oldIdx, newIdx) {
+                    setSheetState(() {
+                      if (newIdx > oldIdx) newIdx--;
+                      String item = order.removeAt(oldIdx);
+                      order.insert(newIdx, item);
+                    });
+                    Prefs.discoverOrder = order.join(',');
+                    setState(() {});
+                  },
+                  children: [
+                    for (int i = 0; i < order.length; i++)
+                      Container(
+                        key: ValueKey(order[i]),
+                        margin: EdgeInsets.only(bottom: spaceCardPaddingTB / 2),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: spaceCardPaddingRL / 2,
+                            vertical: spaceCardPaddingTB * 1.2),
+                        decoration: BoxDecoration(
+                            color: themeProvider.colorMain.withOpacity(0.08),
+                            borderRadius: BorderRadius.circular(borderRadiusValue)),
+                        child: Row(
+                          children: [
+                            Icon(names[order[i]] == '四小模块'
+                                ? Icons.apps_rounded
+                                : (names[order[i]] == '矿信通'
+                                    ? Icons.article_outlined
+                                    : Icons.timer_outlined),
+                                size: fontSizeMain40 * 1.2,
+                                color: themeProvider.colorMain),
+                            SizedBox(width: spaceCardPaddingTB,),
+                            FlyText.main40(names[order[i]],
+                                color: themeProvider.colorNavText,
+                                fontWeight: FontWeight.w600),
+                            Expanded(child: Container()),
+                            ReorderableDragStartListener(
+                              index: i,
+                              child: Padding(
+                                padding: EdgeInsets.all(6),
+                                child: Icon(Icons.drag_indicator_rounded,
+                                    size: fontSizeMain40 * 1.2,
+                                    color: themeProvider.colorNavText.withOpacity(0.4)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        });
+      },
     );
   }
 
@@ -206,7 +317,7 @@ class _DiyPageState extends State<DiyPage> with AutomaticKeepAliveClientMixin {
               children: [
                 Expanded(
                   child: InkWell(
-                    onTap: () => e.startOrPause(),
+                    onTap: () => _cardStartAction(e),
                     borderRadius: BorderRadius.circular(100),
                     child: Container(
                       alignment: Alignment.center,
@@ -219,24 +330,16 @@ class _DiyPageState extends State<DiyPage> with AutomaticKeepAliveClientMixin {
                     ),
                   ),
                 ),
-                (e.running || e.inRest)
+                (e.running || e.inRest || !e.isIdle)
                     ? SizedBox(width: spaceCardPaddingTB,)
                     : Container(),
-                (e.running || e.inRest)
-                    ? InkWell(
-                        onTap: () => e.abandon(),
-                        borderRadius: BorderRadius.circular(100),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                              vertical: spaceCardPaddingTB / 1.5,
-                              horizontal: spaceCardPaddingRL),
-                          decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(100),
-                              color: Theme.of(context).disabledColor.withOpacity(0.6)),
-                          child: FlyText.main35('放弃',
-                              color: themeProvider.colorNavText.withOpacity(0.6)),
-                        ),
-                      )
+                (e.running || e.inRest || !e.isIdle)
+                    ? HoldButton(
+                        label: '放弃',
+                        color: Colors.redAccent,
+                        holdHint: '长按1秒才能放弃',
+                        width: ScreenUtil().setWidth(deviceWidth / 7),
+                        onConfirm: () => e.abandon())
                     : Container()
               ],
             )
@@ -244,6 +347,21 @@ class _DiyPageState extends State<DiyPage> with AutomaticKeepAliveClientMixin {
         ),
       ),
     );
+  }
+
+  //卡片快捷开始：开启番茄钟即显示悬浮窗(除全屏)，任何模式一致
+  void _cardStartAction(PomodoroEngine e) {
+    bool wasIdle = e.isIdle;
+    e.startOrPause();
+    int mode = Prefs.pomodoroMode ?? 2;
+    if (!wasIdle) return; //暂停/继续不弹模式
+    PomodoroOverlay.start();
+    PomodoroFloat.show();
+    if (mode == 1) {
+      if (PomodoroFocusPage.isOpen) return;
+      Navigator.of(context).push(
+          CupertinoPageRoute(builder: (_) => PomodoroFocusPage()));
+    }
   }
 
   String _totalText() {

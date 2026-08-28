@@ -16,6 +16,11 @@ class Prefs{
 
   static SharedPreferences prefs;
   static String _backImg = 'backImg';//背景图
+  static String _bgDx = 'bgDx';//背景图显示偏移X
+  static String _bgDy = 'bgDy';//背景图显示偏移Y
+  static String _bgOx = 'bgOx';//背景图缩放原点X
+  static String _bgOy = 'bgOy';//背景图缩放原点Y
+  static String _bgZoom = 'bgZoom';//背景图显示缩放
   static String _username = 'username';//用户名
   static String _password = 'password2';//密码
   static String _phone = 'phone';//电话号码
@@ -63,6 +68,19 @@ class Prefs{
   static String _dndEnd = "dndEnd";//勿扰结束小时
   static String _catchUpRepeat = "catchUpRepeat";//补生成错过的周期任务
   static String _todoTemplates = "todoTemplates";//待办模板(json)
+  static String _todoDailyCnt = "todoDailyCnt";//日周期任务累计完成
+  static String _todoWeeklyCnt = "todoWeeklyCnt";//周周期任务累计完成
+  static String _todoMonthlyCnt = "todoMonthlyCnt";//月周期任务累计完成
+  static String _todoLog = "todoLog";//待办完成日志(json)
+  static String _usageDaily = "usageDaily";//每日使用时长(json)
+  static String _usageTotal = "usageTotal";//累计使用秒数
+  static String _firstLaunch = "firstLaunch";//首次启动时间
+  static String _pomodoroTag = "pomodoroTag";//番茄当前标签(持久化)
+  static String _pomodoroTask = "pomodoroTask";//番茄绑定任务标题(持久化)
+  static String _pomodoroMode = "pomodoroMode";//番茄模式: 0普通 1全屏 2悬浮球
+  static String _pomodoroTags = "pomodoroTags";//自定义标签(json)
+  static String _pomodoroRingerPath = "pomodoroRingerPath";//自定义铃声文件
+  static String _discoverOrder = "discoverOrder";//发现页卡片顺序(逗号分隔)
   static String _followSystemDark = "followSystemDark";//跟随系统深色
   static String _slackDate = "slackDate";//摆烂模式生效日期
   static String _semesterConfigs = "semesterConfigs";//学期多套配置(json)
@@ -78,6 +96,11 @@ class Prefs{
 
   static String get examDataDiy => prefs.getString(_examDataDiy);
   static String get backImg => prefs.getString(_backImg);
+  static double get bgDx => prefs.getDouble(_bgDx) ?? 0.0;
+  static double get bgDy => prefs.getDouble(_bgDy) ?? 0.0;
+  static double get bgOx => prefs.getDouble(_bgOx) ?? 0.0;
+  static double get bgOy => prefs.getDouble(_bgOy) ?? 0.0;
+  static double get bgZoom => prefs.getDouble(_bgZoom) ?? 1.0;
   static String get username => prefs.getString(_username);
   static String get password => prefs.getString(_password);
   static String get phone => prefs.getString(_phone);
@@ -123,6 +146,13 @@ class Prefs{
   static int get dndEnd => prefs.getInt(_dndEnd) ?? 7;
   static bool get catchUpRepeat => prefs.getBool(_catchUpRepeat);
   static String get todoTemplates => prefs.getString(_todoTemplates);
+  static int get todoDailyCnt => prefs.getInt(_todoDailyCnt) ?? 0;
+  static int get todoWeeklyCnt => prefs.getInt(_todoWeeklyCnt) ?? 0;
+  static int get todoMonthlyCnt => prefs.getInt(_todoMonthlyCnt) ?? 0;
+  static String get todoLog => prefs.getString(_todoLog);
+  static String get usageDaily => prefs.getString(_usageDaily);
+  static int get usageTotal => prefs.getInt(_usageTotal) ?? 0;
+  static String get firstLaunch => prefs.getString(_firstLaunch);
   static bool get followSystemDark => prefs.getBool(_followSystemDark);
   static String get slackDate => prefs.getString(_slackDate);
   static String get semesterConfigs => prefs.getString(_semesterConfigs);
@@ -131,12 +161,26 @@ class Prefs{
   static bool get floatBallEnabled => prefs.getBool(_floatBallEnabled);
   static bool get oledMode => prefs.getBool(_oledMode);
   static int get pomodoroPhaseEnd => prefs.getInt(_pomoPhaseEnd);
+  static String get pomodoroTag => prefs.getString(_pomodoroTag);
+  static String get pomodoroTask => prefs.getString(_pomodoroTask);
+  static int get pomodoroMode => prefs.getInt(_pomodoroMode) ?? 2;
+  static String get pomodoroTags => prefs.getString(_pomodoroTags);
+  static String get pomodoroRingerPath => prefs.getString(_pomodoroRingerPath);
+  static String get discoverOrder => prefs.getString(_discoverOrder);
   static bool get pomodoroPhaseRest => prefs.getBool(_pomoPhaseRest);
   static int get pomodoroRoundsDone => prefs.getInt(_pomodoroRoundsDone);
   static String get roomData => prefs.getString(_roomData);
 
-  static set examDataDiy(String value) =>prefs.setString(_examDataDiy, value);
+static set examDataDiy(String value) =>prefs.setString(_examDataDiy, value);
   static set backImg(String value) =>prefs.setString(_backImg, value);
+  static set bgDx(double value) =>prefs.setDouble(_bgDx, value);
+  //备份直通(通用键读写)
+  static String getStringDirect(String key) => prefs.getString(key);
+  static void setStringDirect(String key, String value) => prefs.setString(key, value);
+  static set bgDy(double value) =>prefs.setDouble(_bgDy, value);
+  static set bgOx(double value) =>prefs.setDouble(_bgOx, value);
+  static set bgOy(double value) =>prefs.setDouble(_bgOy, value);
+  static set bgZoom(double value) =>prefs.setDouble(_bgZoom, value);
   static set username(String value) =>prefs.setString(_username, value);
   static set password(String value) =>prefs.setString(_password, value);
   static set phone(String value) =>prefs.setString(_phone, value);
@@ -182,6 +226,13 @@ class Prefs{
   static set dndEnd(int value) =>prefs.setInt(_dndEnd, value);
   static set catchUpRepeat(bool value) =>prefs.setBool(_catchUpRepeat, value);
   static set todoTemplates(String value) =>prefs.setString(_todoTemplates, value);
+  static set todoDailyCnt(int value) =>prefs.setInt(_todoDailyCnt, value);
+  static set todoWeeklyCnt(int value) =>prefs.setInt(_todoWeeklyCnt, value);
+  static set todoMonthlyCnt(int value) =>prefs.setInt(_todoMonthlyCnt, value);
+  static set todoLog(String value) =>prefs.setString(_todoLog, value);
+  static set usageDaily(String value) =>prefs.setString(_usageDaily, value);
+  static set usageTotal(int value) =>prefs.setInt(_usageTotal, value);
+  static set firstLaunch(String value) =>prefs.setString(_firstLaunch, value);
   static set followSystemDark(bool value) =>prefs.setBool(_followSystemDark, value);
   static set slackDate(String value) =>prefs.setString(_slackDate, value);
   static set semesterConfigs(String value) =>prefs.setString(_semesterConfigs, value);
@@ -190,6 +241,12 @@ class Prefs{
   static set floatBallEnabled(bool value) =>prefs.setBool(_floatBallEnabled, value);
   static set oledMode(bool value) =>prefs.setBool(_oledMode, value);
   static set pomodoroPhaseEnd(int value) =>prefs.setInt(_pomoPhaseEnd, value);
+  static set pomodoroTag(String value) =>prefs.setString(_pomodoroTag, value);
+  static set pomodoroTask(String value) =>prefs.setString(_pomodoroTask, value);
+  static set pomodoroMode(int value) =>prefs.setInt(_pomodoroMode, value);
+  static set pomodoroTags(String value) =>prefs.setString(_pomodoroTags, value);
+  static set pomodoroRingerPath(String value) =>prefs.setString(_pomodoroRingerPath, value);
+  static set discoverOrder(String value) =>prefs.setString(_discoverOrder, value);
   static set pomodoroPhaseRest(bool value) =>prefs.setBool(_pomoPhaseRest, value);
   static set pomodoroRoundsDone(int value) =>prefs.setInt(_pomodoroRoundsDone, value);
   static set roomData(String value) =>prefs.setString(_roomData, value);

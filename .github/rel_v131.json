@@ -1,0 +1,1 @@
+{"tag_name":"v1.3.1","name":"v1.3.1 拖动修复 + 矿信通预设","body":"## 修复\n- 拖动排序时条目不再变白底白字（proxyDecorator 主题修复）\n- 矿信通预设增加校历和班车时刻表\n- 番茄中断也计入累计时长","draft":false,"prerelease":false}

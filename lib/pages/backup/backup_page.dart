@@ -34,9 +34,10 @@ void toBackupPage(BuildContext context) {
 
 ///参与备份的键白名单(与Prefs存储键一致)
 const List<String> kBackupKeys = [
-  'todoData','goalData',
+  'todoData','goalData','todoLog',
   'pomodoroTotalMin','pomodoroTotalCnt','pomodoroDaily','pomodoroFocusMin',
   'pomodoroRestMin','pomodoroRounds','pomodoroSessions',
+  'pomodoroTag','pomodoroTask','pomodoroTags','pomodoroMode','pomodoroRingerPath',
   'roomData',
   'importWebUrl','importExamUrl','importScoreUrl',
   'admissionDate','schoolYear','schoolTerm',
@@ -45,7 +46,10 @@ const List<String> kBackupKeys = [
   'cumtLoginUsername','cumtLoginPassword','cumtLoginMethod',
   'powerBuilding','powerRoomid','power','powerMax',
   'cardNum','balance',
-  'dndEnabled','catchUpRepeat','todoTemplates'
+  'dndEnabled','catchUpRepeat','todoTemplates','slackDate',
+  'discoverOrder','alEntries',
+  'usageDaily','usageTotal','firstLaunch',
+  'bgDx','bgDy','bgOx','bgOy','bgZoom'
 ];
 
 class BackupPage extends StatefulWidget {
@@ -100,9 +104,26 @@ class _BackupPageState extends State<BackupPage> {
       case 'powerMax': return Prefs.powerMax;
       case 'cardNum': return Prefs.cardNum;
       case 'balance': return Prefs.balance;
-      case 'dndEnabled': return Prefs.dndEnabled;
+case 'dndEnabled': return Prefs.dndEnabled;
       case 'catchUpRepeat': return Prefs.catchUpRepeat;
       case 'todoTemplates': return Prefs.todoTemplates;
+      case 'slackDate': return Prefs.slackDate;
+      case 'todoLog': return Prefs.todoLog;
+      case 'pomodoroTag': return Prefs.pomodoroTag;
+      case 'pomodoroTask': return Prefs.pomodoroTask;
+      case 'pomodoroTags': return Prefs.pomodoroTags;
+      case 'pomodoroMode': return Prefs.pomodoroMode;
+      case 'pomodoroRingerPath': return Prefs.pomodoroRingerPath;
+      case 'discoverOrder': return Prefs.discoverOrder;
+      case 'alEntries': return Prefs.getStringDirect('alEntries');
+      case 'usageDaily': return Prefs.usageDaily;
+      case 'usageTotal': return Prefs.usageTotal;
+      case 'firstLaunch': return Prefs.firstLaunch;
+      case 'bgDx': return Prefs.bgDx;
+      case 'bgDy': return Prefs.bgDy;
+      case 'bgOx': return Prefs.bgOx;
+      case 'bgOy': return Prefs.bgOy;
+      case 'bgZoom': return Prefs.bgZoom;
       default: return null;
     }
   }
@@ -151,6 +172,25 @@ class _BackupPageState extends State<BackupPage> {
       case 'cardNum': Prefs.cardNum = v as String; break;
       case 'balance': Prefs.balance = v as String; break;
       case 'dndEnabled': Prefs.dndEnabled = v as bool; break;
+      case 'catchUpRepeat': Prefs.catchUpRepeat = v as bool; break;
+      case 'todoTemplates': Prefs.todoTemplates = v as String; break;
+      case 'slackDate': Prefs.slackDate = v as String; break;
+      case 'todoLog': Prefs.todoLog = v as String; break;
+      case 'pomodoroTag': Prefs.pomodoroTag = v as String; break;
+      case 'pomodoroTask': Prefs.pomodoroTask = v as String; break;
+      case 'pomodoroTags': Prefs.pomodoroTags = v as String; break;
+      case 'pomodoroMode': Prefs.pomodoroMode = v as int; break;
+      case 'pomodoroRingerPath': Prefs.pomodoroRingerPath = v as String; break;
+      case 'discoverOrder': Prefs.discoverOrder = v as String; break;
+      case 'alEntries': Prefs.setStringDirect('alEntries', v as String); break;
+      case 'usageDaily': Prefs.usageDaily = v as String; break;
+      case 'usageTotal': Prefs.usageTotal = v as int; break;
+      case 'firstLaunch': Prefs.firstLaunch = v as String; break;
+      case 'bgDx': Prefs.bgDx = (v as num)?.toDouble(); break;
+      case 'bgDy': Prefs.bgDy = (v as num)?.toDouble(); break;
+      case 'bgOx': Prefs.bgOx = (v as num)?.toDouble(); break;
+      case 'bgOy': Prefs.bgOy = (v as num)?.toDouble(); break;
+      case 'bgZoom': Prefs.bgZoom = (v as num)?.toDouble(); break;
       case 'catchUpRepeat': Prefs.catchUpRepeat = v as bool; break;
       case 'todoTemplates': Prefs.todoTemplates = v as String; break;
       default: break;

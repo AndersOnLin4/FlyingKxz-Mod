@@ -19,6 +19,12 @@ import 'package:flying_kxz/pages/navigator_page_child/todo/todo_notify.dart';
 import 'package:flying_kxz/flying_ui_kit/float_ball.dart';
 import 'package:flying_kxz/pages/navigator_page_child/achievement/achievement_service.dart';
 import 'package:flying_kxz/services/exam_widget_service.dart';
+import 'package:flying_kxz/services/new_user_seed.dart';
+import 'package:flying_kxz/services/usage_tracker.dart';
+import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_engine.dart';
+import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_float.dart';
+import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_notify.dart';
+import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_overlay.dart';
 import 'package:flying_kxz/pages/null_page.dart';
 import 'package:package_info/package_info.dart';
 import 'package:provider/provider.dart';
@@ -30,12 +36,15 @@ import 'cumt_spider/cumt.dart';
 import 'flying_ui_kit/Text/text.dart';
 import 'flying_ui_kit/Theme/theme.dart';
 import 'flying_ui_kit/config.dart';
+import 'flying_ui_kit/toast.dart';
 import 'pages/navigator_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   _ifAndroidSetStatusBarTransparent();
-  Future.wait([Prefs.init()]).whenComplete(() {
+Future.wait([Prefs.init()]).whenComplete(() {
+    //新用户功能前探(幂等：仅空数据时预置示例)
+    seedForNewUser();
     //加载待办与目标数据
     if (Prefs.todoData != null) {
       Global.todoList = TodoData.todoJsonDecode(Prefs.todoData);
@@ -56,6 +65,8 @@ void main() {
     Future.delayed(Duration(milliseconds: 500), () {
       Cumt.getInstance().init(); //初始化爬虫模块
       TodoNotify.init(); //初始化待办提醒并调度通知
+      PomodoroNotify.init(); //番茄结束铃声通知
+      PomodoroOverlay.init(); //番茄应用外悬浮(引擎tick驱动)
       try { ExamWidgetService.update(); } catch (e) {}
       try { AchievementService.checkAll(); } catch (e) {}
     });
@@ -92,12 +103,28 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  //系统深浅色切换时，跟随系统模式即时生效
+//系统深浅色切换时，跟随系统模式即时生效
   @override
   void didChangePlatformBrightness() {
     if (themeProvider == null) return;
     themeProvider.applySystemBrightness(
         WidgetsBinding.instance.window.platformBrightness);
+  }
+
+  //矿信助使用时长统计 + 番茄墙钟校正
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      UsageTracker.onResume();
+      //番茄钟按墙钟校正(修复Timer被系统挂起的倒计时漂移)
+      try {
+        PomodoroEngine.instance.syncWithWallClock();
+      } catch (e) {}
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      UsageTracker.onPause();
+    }
   }
 
   @override
@@ -122,6 +149,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               children: [
                 bt ?? SizedBox(),
                 FloatBallOverlay(),
+                PomodoroFloatOverlay(),
               ],
             );
           },
@@ -171,8 +199,13 @@ class _StartPageState extends State<StartPage> {
     }
     //初始化参考屏幕信息
     ScreenUtil.init(context, height: deviceHeight, width: deviceWidth);
-    //初始化配置
+//初始化配置
     initSize();
+    bgDx = Prefs.bgDx;
+    bgDy = Prefs.bgDy;
+    bgOx = Prefs.bgOx;
+    bgOy = Prefs.bgOy;
+    bgZoom = Prefs.bgZoom;
     if (Prefs.backImg != null) {
       if (await File(Prefs.backImg).exists()) {
         backImgFile = File(Prefs.backImg);

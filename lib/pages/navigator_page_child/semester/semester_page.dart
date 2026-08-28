@@ -70,10 +70,12 @@ class _SemesterPageState extends State<SemesterPage> {
   //当前使用的开学日期
   String get activeDate => Prefs.admissionDate ?? '';
 
-  void apply(_SemesterConfig c) async {
+void apply(_SemesterConfig c) async {
     bool ok = await showDialog(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => Theme(
+              data: _dialogTheme(context),
+              child: AlertDialog(
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.all(Radius.circular(10))),
               content: FlyText.main40('应用「${c.name}」？\n课表周次将按该学期重新计算'),
@@ -86,7 +88,7 @@ class _SemesterPageState extends State<SemesterPage> {
                     child:
                         FlyText.main40('应用', color: themeProvider.colorMain)),
               ],
-            ));
+            )));
     if (ok != true) return;
     Prefs.admissionDate = c.startDate;
     try {
@@ -106,9 +108,11 @@ class _SemesterPageState extends State<SemesterPage> {
       picked = DateTime.tryParse(editItem.startDate);
     }
     int examWeek = editItem?.examWeek ?? 0;
-    bool ok = await showDialog(
+bool ok = await showDialog(
         context: context,
-        builder: (context) => StatefulBuilder(builder: (context, setDState) {
+        builder: (context) => Theme(
+              data: _dialogTheme(context),
+              child: StatefulBuilder(builder: (context, setDState) {
               return AlertDialog(
                 shape: RoundedRectangleBorder(
                     borderRadius:
@@ -138,7 +142,9 @@ class _SemesterPageState extends State<SemesterPage> {
                             firstDate: DateTime(2010),
                             lastDate: DateTime(2100),
                             locale: myLocale,
-                            helpText: '选择开学日期');
+                            helpText: '选择开学日期',
+                            builder: (ctx, child) =>
+                                Theme(data: _dialogTheme(ctx), child: child));
                         if (d != null) setDState(() => picked = d);
                       },
                       child: Container(
@@ -198,8 +204,8 @@ class _SemesterPageState extends State<SemesterPage> {
                       onPressed: () => Navigator.pop(context, true),
                       child: FlyText.main40('保存', color: themeProvider.colorMain)),
                 ],
-              );
-            }));
+);
+            })));
     if (ok != true) return;
     if (nameController.text.trim().isEmpty || picked == null) {
       showToast('名称与开学日期不能为空');
@@ -220,10 +226,12 @@ class _SemesterPageState extends State<SemesterPage> {
     });
   }
 
-  void deleteAt(int index) async {
+void deleteAt(int index) async {
     bool ok = await showDialog(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => Theme(
+              data: _dialogTheme(context),
+              child: AlertDialog(
               content: FlyText.main40('删除「${configs[index].name}」？'),
               actions: [
                 FlatButton(
@@ -234,12 +242,36 @@ class _SemesterPageState extends State<SemesterPage> {
                     child:
                         FlyText.main40('删除', color: Colors.redAccent)),
               ],
-            ));
+            )));
     if (ok != true) return;
     setState(() {
       configs.removeAt(index);
       save();
     });
+  }
+
+//透明磨砂对话框主题(跟随明暗模式，自定义背景下保证可读)
+  ThemeData _dialogTheme(BuildContext ctx) {
+    var t = Theme.of(ctx);
+    bool dark = themeProvider.darkMode;
+    Color bg = dark
+        ? Color(0xFF26262E).withOpacity(0.97)
+        : Colors.white.withOpacity(0.95);
+    Color text = dark ? Colors.white : Colors.black87;
+    return t.copyWith(
+      colorScheme: t.colorScheme.copyWith(
+        primary: themeProvider.colorMain,
+        onPrimary: Colors.white,
+        surface: bg,
+        onSurface: text,
+      ),
+      dialogBackgroundColor: bg,
+      dialogTheme: DialogTheme(
+          backgroundColor: bg,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(borderRadiusValue))),
+      textTheme: t.textTheme.apply(bodyColor: text, displayColor: text),
+    );
   }
 
   @override
