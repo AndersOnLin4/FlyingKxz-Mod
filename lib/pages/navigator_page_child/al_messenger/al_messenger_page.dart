@@ -376,7 +376,8 @@ void _viewImage(BuildContext context, AlEntry entry) {
       builder: (context) => ImagePositionPage(
         value: entry.value,
         viewFirst: true,
-        onSelect: (origin, z, aspect, align) {
+        onSelect: (origin, z, aspect, align, size) {
+          entry.displaySize = size;
           entry.ox = origin.x;
           entry.oy = origin.y;
           entry.z = z;
@@ -524,7 +525,8 @@ void _viewImage(AlEntry entry) {
       builder: (context) => ImagePositionPage(
         value: entry.value,
         viewFirst: true,
-        onSelect: (origin, z, aspect, align) {
+        onSelect: (origin, z, aspect, align, size) {
+          entry.displaySize = size;
           entry.ox = origin.x;
           entry.oy = origin.y;
           entry.z = z;

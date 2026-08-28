@@ -14,7 +14,7 @@ class ImagePositionPage extends StatefulWidget {
   final String value;
   final double defaultAspect; //默认框显示比例(宽/高)，null=全图，背景传屏幕比例
   final bool viewFirst; //true=先看原图(可缩放)，点"调整显示"再进框选；false=直接框选(背景用)
-  final void Function(Alignment origin, double zoom, double aspect, Alignment align) onSelect;
+  final void Function(Alignment origin, double zoom, double aspect, Alignment align, int size) onSelect;
 
   ImagePositionPage({this.value, this.defaultAspect, this.viewFirst = false, this.onSelect});
 
@@ -25,6 +25,7 @@ class ImagePositionPage extends StatefulWidget {
 class _ImagePositionPageState extends State<ImagePositionPage> {
   bool loading = false;
   bool cropMode = false;
+  int _presetSize = 3; //框选形状预设: 0小 1中 2方 3自由
 
   ui.Image _img;
   Rect _cropRect = Rect.fromLTWH(0.0, 0.0, 1.0, 1.0); //归一化0~1
@@ -39,6 +40,34 @@ class _ImagePositionPageState extends State<ImagePositionPage> {
     cropMode = !widget.viewFirst;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && cropMode) _loadImage();
+    });
+  }
+
+  //四种预设形状：直接设定框选区域比例(与矿信通卡片形状对应)
+  void _applyPreset(int size) {
+    _presetSize = size;
+    if (_img == null) {
+      setState(() {});
+      return;
+    }
+    final Ai = _img.width / _img.height;
+    if (size == 3) {
+      _cropRect = Rect.fromLTWH(0.0, 0.0, 1.0, 1.0);
+      setState(() {});
+      return;
+    }
+    double target = size == 0 ? 0.6 : (size == 1 ? 1.2 : 1.0); //显示宽高比
+    final k = target / Ai; //归一化框的宽高比 rw/rh
+    double rw, rh;
+    if (k >= 1.0) {
+      rw = 1.0;
+      rh = 1.0 / k;
+    } else {
+      rh = 1.0;
+      rw = k;
+    }
+    setState(() {
+      _cropRect = Rect.fromLTWH((1 - rw) / 2, (1 - rh) / 2, rw, rh);
     });
   }
 
@@ -105,7 +134,7 @@ class _ImagePositionPageState extends State<ImagePositionPage> {
     }
     final aspect = (r.width / r.height) * Ai;
     if (widget.onSelect != null) {
-      widget.onSelect(Alignment(ox2, oy2), z2, aspect, Alignment(dx2, dy2));
+      widget.onSelect(Alignment(ox2, oy2), z2, aspect, Alignment(dx2, dy2), _presetSize);
     }
     Navigator.pop(context);
   }
@@ -259,9 +288,43 @@ class _ImagePositionPageState extends State<ImagePositionPage> {
                   builder: (ctx, c) => _buildCropBody(Size(c.maxWidth, c.maxHeight)),
                 ),
               ),
+              //四种预设形状
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (int s = 0; s < 4; s++)
+                      InkWell(
+                        onTap: () => _applyPreset(s),
+                        borderRadius: BorderRadius.circular(100),
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 6),
+                          decoration: BoxDecoration(
+                              color: _presetSize == s
+                                  ? Color(0xFF4FC3F7).withOpacity(0.2)
+                                  : Colors.white.withOpacity(0.06),
+                              borderRadius: BorderRadius.circular(100),
+                              border: Border.all(
+                                  color: _presetSize == s
+                                      ? Color(0xFF4FC3F7)
+                                      : Colors.white24,
+                                  width: 1)),
+                          child: FlyText.main35(['小', '中', '方', '自由'][s],
+                              color: _presetSize == s
+                                  ? Color(0xFF4FC3F7)
+                                  : Colors.white70),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               Padding(
                 padding: EdgeInsets.all(12),
-                child: FlyText.miniTip30('拖动四角/边自由框选显示区域 · 不裁剪原图 · 全图=重置', textAlign: TextAlign.center),
+                child: FlyText.miniTip30('预设形状一键框选 · 也可拖动四角/边自由调整 · 不裁剪原图', textAlign: TextAlign.center),
               ),
             ])
           //查看模式：默认全览(铺满屏幕比例)，支持放大

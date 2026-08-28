@@ -208,7 +208,7 @@ class _AboutPageState extends State<AboutPage> {
                             ]),
                             _buildUnit("本改版作者（非官方）", "改版非矿小助官方，问题请反馈给作者", children: [
                               funcButton(
-                                  type: 1,
+                                  imageResource: 'images/contact_mail.jpg',
                                   title: "邮箱",
                                   subTitle: "andersonlin1107@gmail.com",
                                   onTap: () {
@@ -216,7 +216,7 @@ class _AboutPageState extends State<AboutPage> {
                                         "mailto:andersonlin1107@gmail.com"));
                                   }),
                               funcButton(
-                                  type: 1,
+                                  imageResource: 'images/contact_qq.png',
                                   title: "QQ",
                                   subTitle: "2632427114",
                                   onTap: () {

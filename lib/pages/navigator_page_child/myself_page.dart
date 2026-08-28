@@ -638,7 +638,7 @@ class _MyselfPageState extends State<MyselfPage>
       builder: (context) => ImagePositionPage(
         value: backImgFile.path,
         defaultAspect: MediaQuery.of(context).size.width / MediaQuery.of(context).size.height,
-        onSelect: (origin, z, aspect, align) {
+        onSelect: (origin, z, aspect, align, size) {
           bgOx = origin.x;
           bgOy = origin.y;
           bgDx = align.x;
