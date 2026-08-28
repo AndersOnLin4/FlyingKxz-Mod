@@ -35,3 +35,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# 内部文档与工具数据(勿提交)
+docs/
+tools/
