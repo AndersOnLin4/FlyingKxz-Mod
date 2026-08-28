@@ -55,6 +55,7 @@ class _TodoPageState extends State<TodoPage>
   ThemeProvider themeProvider;
   CourseProvider courseProvider;
   Timer timer;
+  List<TodoData> todoPeriodList = [];
   List<TodoData> todoCurList = [];
   List<TodoData> todoDoneList = [];
   bool showDone = false;
@@ -67,6 +68,14 @@ class _TodoPageState extends State<TodoPage>
     //本地数据兜底加载(main已预加载)
     if (Global.todoList.isEmpty && Prefs.todoData != null) {
       Global.todoList = TodoData.todoJsonDecode(Prefs.todoData);
+    }
+    //旧版本生成的重复实例收敛：同名周期任务保留未完成的一个
+    for (int i = Global.todoList.length - 1; i >= 0; i--) {
+      var t = Global.todoList[i];
+      if (!t.repeating || !t.done) continue;
+      bool hasPending = Global.todoList.any(
+          (o) => o != t && o.repeating && o.title == t.title && !o.done);
+      if (hasPending) Global.todoList.removeAt(i);
     }
     TodoNotify.checkDueReminders();
     //启动补生成：错过的周期任务按开关策略处理
@@ -103,15 +112,29 @@ class _TodoPageState extends State<TodoPage>
   }
 
   void refreshLists() {
+    //周期任务跨周期自动复位(今天/本周/本月已完成 → 待办)
+    for (var item in Global.todoList) {
+      if (item.repeating) item.resetIfPeriodOver();
+    }
+    todoPeriodList = [];
     todoCurList = [];
     todoDoneList = [];
     for (var item in Global.todoList) {
-      if (item.done) {
+      if (item.repeating) {
+        todoPeriodList.add(item);
+      } else if (item.done) {
         todoDoneList.add(item);
       } else {
         todoCurList.add(item);
       }
     }
+    //周期区：日→周→月，未完成在前，高等级在前
+    todoPeriodList.sort((a, b) {
+      int cmp = (a.repeatType ?? 0).compareTo(b.repeatType ?? 0);
+      if (cmp != 0) return cmp;
+      if (a.done != b.done) return a.done ? 1 : -1;
+      return b.priority.compareTo(a.priority);
+    });
     //等级高的在前,有截止时间的且更早的在前
     todoCurList.sort((a, b) {
       int cmp = b.priority.compareTo(a.priority);
@@ -178,20 +201,58 @@ class _TodoPageState extends State<TodoPage>
     setState(() {});
   }
 
-  //快速完成/取消完成
+  //快速完成/取消完成(取消会撤回计数与日志)
   void toggleDone(TodoData todo) {
     if (!todo.done) {
       todo.finish();
-      showToast(todo.repeating ? '已完成，已顺延到下一周期' : '已完成');
+      TodoData.countCompletion(todo);
+      TodoData.logCompletion(todo);
+      if (todo.repeating) {
+        showToast(todo.periodDoneText());
+      } else {
+        showToast('已完成');
+      }
       sendInfo('待办', '完成了待办:' + todo.title);
     } else {
       todo.unfinish();
+      if (todo.repeating) {
+        TodoData.unCountCompletion(todo);
+      }
+      TodoData.removeLastLog(todo.id);
+      showToast('已取消完成');
     }
+    TodoData.pruneDone();
     TodoData.saveAll(Global.todoList);
     TodoNotify.rescheduleAll();
     refreshLists();
     setState(() {});
     AchievementService.checkAll();
+  }
+
+  //提前做：周期内额外完成一次(可多次)
+  void extraComplete(TodoData todo) {
+    todo.extraCount++;
+    TodoData.countCompletion(todo);
+    TodoData.logCompletion(todo);
+    TodoData.saveAll(Global.todoList);
+    refreshLists();
+    setState(() {});
+    showToast('提前做 +1');
+  }
+
+  //撤销：优先撤销"提前做"，再退则为取消本次完成
+  void undoComplete(TodoData todo) {
+    if (todo.extraCount > 0) {
+      todo.extraCount--;
+      TodoData.unCountCompletion(todo);
+      TodoData.removeLastLog(todo.id);
+      TodoData.saveAll(Global.todoList);
+      refreshLists();
+      setState(() {});
+      showToast('已撤销 +1');
+    } else {
+      toggleDone(todo);
+    }
   }
 
   //长按删除
@@ -498,13 +559,69 @@ class _TodoPageState extends State<TodoPage>
     );
   }
 
-  //待办列表
+  //待办列表(周期区 + 非周期区)
   Widget todoListView() {
     return FlyContainer(
       transValue: themeProvider.transCard * 0.6,
       width: double.infinity,
       child: Column(
         children: [
+          //===== 周期待办区(固定在上方) =====
+          Padding(
+            padding: EdgeInsets.fromLTRB(spaceCardPaddingRL, spaceCardPaddingTB,
+                spaceCardPaddingRL, 0),
+            child: Row(
+              children: [
+                FlyText.main35('周期待办',
+                    color: themeProvider.colorNavText.withOpacity(0.5)),
+                SizedBox(width: spaceCardPaddingTB / 2,),
+                //收纳统计：日/周/月累计完成次数
+                if (Prefs.todoDailyCnt > 0 ||
+                    Prefs.todoWeeklyCnt > 0 ||
+                    Prefs.todoMonthlyCnt > 0)
+                  Flexible(
+                    child: FlyText.mini25(
+                        '日${Prefs.todoDailyCnt} · 周${Prefs.todoWeeklyCnt} · 月${Prefs.todoMonthlyCnt}',
+                        maxLine: 1,
+                        color: themeProvider.colorMain.withOpacity(0.8)),
+                  ),
+                Expanded(child: Container()),
+                InkWell(
+                  onTap: exportTodoLog,
+                  borderRadius: BorderRadius.circular(100),
+                  child: Padding(
+                    padding: EdgeInsets.all(spaceCardPaddingTB / 3),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.table_chart_outlined,
+                            size: fontSizeMain40,
+                            color: themeProvider.colorNavText.withOpacity(0.45)),
+                        SizedBox(width: fontSizeTip33 / 4,),
+                        FlyText.mini25('导出日志'),
+                      ],
+                    ),
+                  ),
+                )
+              ],
+            ),
+          ),
+          todoPeriodList.isEmpty
+              ? Padding(
+                  padding: EdgeInsets.fromLTRB(spaceCardPaddingRL,
+                      spaceCardPaddingTB / 2, spaceCardPaddingRL, spaceCardPaddingTB),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: FlyText.main35('暂无周期待办\n添加时选"重复提醒"即可设为每天/每周/每月任务',
+                            textAlign: TextAlign.center,
+                            color: themeProvider.colorNavText.withOpacity(0.35)),
+                      )
+                    ],
+                  ),
+                )
+              : Column(
+                  children: todoPeriodList.map((item) => todoRow(item)).toList()),
           Padding(
             padding: EdgeInsets.fromLTRB(spaceCardPaddingRL, spaceCardPaddingTB,
                 spaceCardPaddingRL, spaceCardPaddingTB),
@@ -555,6 +672,16 @@ class _TodoPageState extends State<TodoPage>
         ],
       ),
     );
+  }
+
+  //导出完成日志(Excel可打开的CSV，按日期区分)
+  void exportTodoLog() async {
+    try {
+      String path = await TodoData.exportLog();
+      showToast('日志已导出：$path');
+    } catch (e) {
+      showToast('导出失败：' + e.toString());
+    }
   }
 
   //提醒设置面板：勿扰时段 + 周期补生成 + 摆烂模式 + 悬浮球
@@ -733,6 +860,44 @@ class _TodoPageState extends State<TodoPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(child: FlyText.title45('待办模板', fontWeight: FontWeight.bold)),
+              SizedBox(height: spaceCardPaddingTB / 2,),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  InkWell(
+                    onTap: () async {
+                      try {
+                        String path = await TodoData.exportLog();
+                        showToast('已导出(含模板区)：$path');
+                      } catch (e) {
+                        showToast('导出失败：' + e.toString());
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(100),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: fontSizeTip33, vertical: fontSizeTip33 / 4),
+                      decoration: BoxDecoration(
+                          color: themeProvider.colorMain.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(100)),
+                      child: FlyText.mini25('导出模板', color: themeProvider.colorMain),
+                    ),
+                  ),
+                  SizedBox(width: spaceCardPaddingTB,),
+                  InkWell(
+                    onTap: () => importTemplatesSheet(sheetContext),
+                    borderRadius: BorderRadius.circular(100),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: fontSizeTip33, vertical: fontSizeTip33 / 4),
+                      decoration: BoxDecoration(
+                          color: themeProvider.colorMain.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(100)),
+                      child: FlyText.mini25('导入模板', color: themeProvider.colorMain),
+                    ),
+                  ),
+                ],
+              ),
               SizedBox(height: spaceCardPaddingTB,),
               templates.isEmpty
                   ? Padding(
@@ -757,6 +922,52 @@ class _TodoPageState extends State<TodoPage>
           ),
         );
       },
+    );
+  }
+
+  //导入模板：粘贴导出的模板区文本
+  void importTemplatesSheet(BuildContext sheetContext) {
+    TextEditingController c = new TextEditingController();
+    showFrostedDialog(
+      context: context,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FlyText.main40('导入模板', fontWeight: FontWeight.bold, color: themeProvider.colorNavText),
+          SizedBox(height: fontSizeMini38,),
+          FlyText.miniTip30('粘贴导出的模板区内容(名称,等级,重复性,截止时间,提醒时间)'),
+          SizedBox(height: fontSizeMini38 / 2,),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: spaceCardPaddingRL / 2),
+            decoration: BoxDecoration(
+                color: Theme.of(context).disabledColor.withOpacity(0.5),
+                borderRadius: BorderRadius.circular(borderRadiusValue)),
+            child: TextField(
+              controller: c,
+              autofocus: true,
+              maxLines: 8,
+              style: TextStyle(fontSize: fontSizeTip33, color: themeProvider.colorNavText),
+              decoration: InputDecoration(
+                  isDense: true, border: InputBorder.none,
+                  hintText: '例如：\n喝水,高,每天,2026-09-01 08:00,\n晨跑,中,每周,,',
+                  hintStyle: TextStyle(fontSize: fontSizeTip33, color: themeProvider.colorNavText.withOpacity(0.3))),
+            ),
+          ),
+          SizedBox(height: fontSizeMini38,),
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+            FlatButton(onPressed: () => Navigator.pop(ctx), child: FlyText.mainTip40('取消')),
+            FlatButton(
+                onPressed: () {
+                  int n = TodoData.importTemplates(c.text);
+                  Navigator.pop(ctx);
+                  Navigator.pop(sheetContext);
+                  showToast(n > 0 ? '已导入 $n 个模板' : '未识别到模板内容');
+                },
+                child: FlyText.main40('导入', color: themeProvider.colorMain)),
+          ]),
+        ],
+      ),
     );
   }
 
@@ -817,9 +1028,19 @@ class _TodoPageState extends State<TodoPage>
     setState(() {});
   }
 
-  //过期快捷延期
+  //过期快捷延期(无时间锚点/周期任务不可延)
   void extendTodo(TodoData todo, int days) {
+    if (todo.repeating) {
+      showToast('周期任务请用完成顺延，不能手动延期');
+      return;
+    }
+    if (todo.deadline == null && todo.remindTime == null) {
+      showToast('未设置截止/提醒时间，无法延期');
+      return;
+    }
     todo.extendDays(days);
+    todo.extendCount = (todo.extendCount ?? 0) + 1;
+    TodoData.logExtend(todo);
     TodoData.saveAll(Global.todoList);
     AchievementService.markFlagAndCheck('extendUsed');
     TodoNotify.rescheduleAll();
@@ -953,8 +1174,23 @@ class _TodoPageState extends State<TodoPage>
                           ),
                         ],
                       ),
-                      //仅有标签时才显示间距和标签行，防止空标签把标题推上去
-                      if (todo.deadline != null || todo.remindTime != null || todo.repeating) ...[
+                      //周期任务完成：显示"今天/本周/本月已完成~"收纳状态
+                      if (todo.repeating && todo.done) ...[
+                        SizedBox(height: spaceCardPaddingTB / 2,),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: fontSizeTip33 / 2,
+                              vertical: fontSizeTip33 / 5),
+                          decoration: BoxDecoration(
+                              color: themeProvider.colorMain.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(100)),
+                          child: FlyText.mini30(todo.periodDoneText(),
+                              color: themeProvider.colorMain,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      ] else if (todo.deadline != null ||
+                          todo.remindTime != null ||
+                          todo.repeating) ...[
                         SizedBox(height: spaceCardPaddingTB / 2,),
                         Wrap(
                           spacing: spaceCardPaddingTB,
@@ -979,7 +1215,26 @@ class _TodoPageState extends State<TodoPage>
                         ),
                     ],
                   ),
-                )
+                ),
+                //周期已完成：提前做/撤销按钮
+                if (todo.repeating && todo.done)
+                  Padding(
+                    padding: EdgeInsets.only(left: spaceCardPaddingTB / 2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        _smallActBtn('提前做', themeProvider.colorMain, () => extraComplete(todo)),
+                        SizedBox(height: spaceCardPaddingTB / 2,),
+                        _smallActBtn('撤销', themeProvider.colorNavText.withOpacity(0.5), () => undoComplete(todo)),
+                        if (todo.extraCount > 0)
+                          Padding(
+                            padding: EdgeInsets.only(top: fontSizeTip33 / 3),
+                            child: FlyText.mini25('已提前做 ${todo.extraCount} 次',
+                                color: themeProvider.colorMain.withOpacity(0.7)),
+                          ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1088,6 +1343,21 @@ class _TodoPageState extends State<TodoPage>
         SizedBox(width: fontSizeTip33 / 3,),
         FlyText.mini30(text, color: color)
       ],
+    );
+  }
+
+  //周期操作小按钮
+  Widget _smallActBtn(String label, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(100),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: fontSizeTip33 * 0.8, vertical: fontSizeTip33 / 5),
+        decoration: BoxDecoration(
+            color: color.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(100)),
+        child: FlyText.mini30(label, color: color),
+      ),
     );
   }
 

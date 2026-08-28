@@ -15,7 +15,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # In iOS, build-name is used as CFBundleShortVersionString while build-number used as CFBundleVersion.
 # Read more about iOS versioning at
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
-version: 1.4.10
+version: 2.0.0+12
 
 environment:
   sdk: ">=2.7.0 <3.0.0"
@@ -77,6 +77,8 @@ dependencies:
   open_file: ^3.2.1
   flutter_local_notifications: 9.7.1 #待办提醒(9.x为兼容Dart<3.0的最后大版本,精确锁定保证API一致)
   wakelock: 0.6.2 #番茄专注期间屏幕常亮
+  audioplayers: 1.1.1
+  file_picker: 4.6.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -92,6 +94,7 @@ flutter:
   uses-material-design: true
   assets:
     - images/
+    - assets/data/
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

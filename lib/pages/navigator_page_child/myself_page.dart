@@ -25,13 +25,15 @@ import 'package:flying_kxz/pages/app_upgrade.dart';
 import 'package:flying_kxz/pages/login_page.dart';
 import 'package:flying_kxz/pages/navigator_page.dart';
 import 'package:flying_kxz/pages/backup/backup_page.dart';
-import 'package:flying_kxz/pages/navigator_page_child/semester/semester_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/achievement/achievement_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/achievement/achievement_service.dart';
 import 'package:flying_kxz/pages/navigator_page_child/achievement/achievement_page.dart';
 import 'package:flying_kxz/pages/navigator_page_child/achievement/achievement_service.dart';
 import 'package:flying_kxz/pages/navigator_page_child/myself_page_child/invite_page.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flying_kxz/pages/crop/crop_page.dart';
+import 'package:flying_kxz/pages/crop/image_position_page.dart';
+import 'package:flying_kxz/pages/backImage_view.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:universal_platform/universal_platform.dart';
@@ -359,10 +361,6 @@ class _MyselfPageState extends State<MyselfPage>
         secondChild: _buildPersonalise(),
       ),
       _myselfIconTitleButton(
-          icon: Icons.date_range_outlined,
-          title: '学期配置',
-          onTap: () => toSemesterPage(context)),
-      _myselfIconTitleButton(
           icon: Icons.backup_outlined,
           title: '备份与恢复',
           onTap: () => toBackupPage(context)),
@@ -623,26 +621,45 @@ class _MyselfPageState extends State<MyselfPage>
   }
 
   void _changeBackgroundImage() async {
-    PickedFile pickedFile =
-        await ImagePicker().getImage(source: ImageSource.gallery);
-    if (pickedFile == null) return;
-    final File tempImgFile = File(pickedFile.path);
-    String imageFileName = tempImgFile.path.substring(
-        tempImgFile.path.lastIndexOf('/') + 1, tempImgFile.path.length);
+    //选择图片
+    File cropped = await pickAndCropImage(context, ratioX: 9, ratioY: 16);
+    if (cropped == null) return;
+    String imageFileName = 'bg_${DateTime.now().millisecondsSinceEpoch}.jpg';
     Directory tempDir = await getApplicationDocumentsDirectory();
     Directory directory = new Directory('${tempDir.path}/images');
     if (!directory.existsSync()) {
       directory.createSync();
     }
-    backImgFile = await tempImgFile.copy('${directory.path}/$imageFileName');
-    backImg = new Image.file(
-      backImgFile,
-      fit: BoxFit.cover,
-      gaplessPlayback: true,
-    );
+    backImgFile = await cropped.copy('${directory.path}/$imageFileName');
     await precacheImage(new FileImage(backImgFile), context);
     Prefs.backImg = backImgFile.path;
-    navigatorPageController.jumpToPage(0);
+    //进入框选页，确定后应用
+    await Navigator.of(context).push(CupertinoPageRoute(
+      builder: (context) => ImagePositionPage(
+        value: backImgFile.path,
+        defaultAspect: MediaQuery.of(context).size.width / MediaQuery.of(context).size.height,
+        onSelect: (origin, z, aspect, align) {
+          bgOx = origin.x;
+          bgOy = origin.y;
+          bgDx = align.x;
+          bgDy = align.y;
+          bgZoom = z;
+          Prefs.bgOx = bgOx;
+          Prefs.bgOy = bgOy;
+          Prefs.bgDx = bgDx;
+          Prefs.bgDy = bgDy;
+          Prefs.bgZoom = bgZoom;
+          backImg = new Image.file(
+            backImgFile,
+            fit: BoxFit.cover,
+            alignment: align,
+            gaplessPlayback: true,
+          );
+          backImgViewKey.currentState?.refresh();
+          navigatorPageController.jumpToPage(0);
+        },
+      ),
+    ));
   }
 
   //确定退出

@@ -3,6 +3,7 @@
 // 链接固定扁条，图片支持尺寸预设，信息库支持拖动排序
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import 'package:flying_kxz/flying_ui_kit/toast.dart';
 import 'package:flying_kxz/Model/prefs.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flying_kxz/pages/crop/image_position_page.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -27,15 +29,27 @@ class AlEntry {
   String value;
   AlEntryType type;
   bool visible;
-  int displaySize; // 0扁条 1长方形 2方形（仅图片有效）
-  AlEntry({@required this.title, @required this.value, @required this.type, this.visible = true, this.displaySize = 0});
-  Map<String, dynamic> toJson() => {'title': title, 'value': value, 'type': type.index, 'vis': visible, 'sz': displaySize};
+  int displaySize; // 0扁条 1长方形 2方形（仅图片有效，旧数据兼容）
+  double dx; //图片对齐X(-1~1，cover溢出内平移)
+  double dy; //图片对齐Y
+  double ox; //缩放原点X(-1~1)
+  double oy; //缩放原点Y
+  double z; //显示缩放(1~3)
+  double aspect; //卡片宽高比(宽/高)，0=未知(旧数据)
+  AlEntry({@required this.title, @required this.value, @required this.type, this.visible = true, this.displaySize = 0, this.dx = 0.0, this.dy = 0.0, this.ox = 0.0, this.oy = 0.0, this.z = 1.0, this.aspect = 0.0});
+  Map<String, dynamic> toJson() => {'title': title, 'value': value, 'type': type.index, 'vis': visible, 'sz': displaySize, 'ox': dx, 'oy': dy, 'sx': ox, 'sy': oy, 'oz': z, 'oa': aspect};
   static AlEntry fromJson(Map<String, dynamic> j) => AlEntry(
       title: j['title']?.toString() ?? '',
       value: j['value']?.toString() ?? '',
       type: (j['type'] ?? 0) == 0 ? AlEntryType.image : AlEntryType.link,
       visible: j['vis'] ?? true,
-      displaySize: j['sz'] ?? 0);
+      displaySize: j['sz'] ?? 0,
+      dx: (j['ox'] ?? 0.0).toDouble(),
+      dy: (j['oy'] ?? 0.0).toDouble(),
+      ox: (j['sx'] ?? 0.0).toDouble(),
+      oy: (j['sy'] ?? 0.0).toDouble(),
+      z: (j['oz'] ?? 1.0).toDouble(),
+      aspect: (j['oa'] ?? 0.0).toDouble());
 }
 
 List<AlEntry> _alEntries = [];
@@ -52,10 +66,12 @@ void _alLoad() {
   }
   if (_alEntries.isEmpty) {
     _alEntries.addAll([
+      AlEntry(title: '校历', value: 'images/al_calendar.png', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
+      AlEntry(title: '班车时刻表', value: 'images/al_bus.png', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
+      AlEntry(title: '点击我编辑图片', value: 'images/al_calendar.png', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
+      AlEntry(title: '左滑删除我信息条', value: 'https://example.com', type: AlEntryType.link, visible: false),
       AlEntry(title: '校园邮箱', value: 'https://mail.cumt.edu.cn/', type: AlEntryType.link),
       AlEntry(title: '教务系统', value: 'https://authserver.cumt.edu.cn/authserver/login', type: AlEntryType.link),
-      AlEntry(title: '校历', value: 'https://jwb.cumt.edu.cn/', type: AlEntryType.link),
-      AlEntry(title: '班车时刻表', value: 'https://www.cumt.edu.cn/', type: AlEntryType.link),
     ]);
     _alSave();
   }
@@ -80,10 +96,26 @@ class AlMessengerCard extends StatefulWidget {
 class _AlMessengerCardState extends State<AlMessengerCard> {
   ThemeProvider themeProvider;
 
+  //旧数据/未知比例：懒解析图片尺寸补上aspect
+  Future<void> _resolveImageAspect(AlEntry e) async {
+    try {
+      Uint8List bytes = e.value.startsWith('images/')
+          ? (await rootBundle.load(e.value)).buffer.asUint8List()
+          : await File(e.value).readAsBytes();
+      final img = await decodeImageFromList(bytes);
+      e.aspect = img.width / img.height;
+      _alSave();
+      if (mounted) setState(() {});
+    } catch (err) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     themeProvider = Provider.of<ThemeProvider>(context);
     var visible = alVisibleEntries();
+    for (final e in visible) {
+      if (e.type == AlEntryType.image && e.aspect <= 0.0) _resolveImageAspect(e);
+    }
     return FlyContainer(
       transValue: themeProvider.transCard,
       width: double.infinity,
@@ -96,7 +128,12 @@ class _AlMessengerCardState extends State<AlMessengerCard> {
               FlyText.main35('AL矿信通',
                   fontWeight: FontWeight.bold,
                   color: themeProvider.colorNavText.withOpacity(0.7)),
-              Expanded(child: Container()),
+              SizedBox(width: spaceCardPaddingTB / 2,),
+              Expanded(
+                child: FlyText.mini25('你的快捷信息库',
+                    maxLine: 1,
+                    color: themeProvider.colorNavText.withOpacity(0.35)),
+              ),
               InkWell(
                 onTap: () => _openDetail(context),
                 borderRadius: BorderRadius.circular(100),
@@ -118,8 +155,141 @@ class _AlMessengerCardState extends State<AlMessengerCard> {
               child: FlyText.miniTip30('去信息库勾选要展示的内容', textAlign: TextAlign.center),
             ))
           else
-            ...visible.map((entry) => _compactEntry(entry)).toList(),
+            _buildEntryLayout(visible),
         ],
+      ),
+    );
+  }
+
+  //渲染图片（支持asset和file两种来源）
+  Widget _entryImage(String value, {BoxFit fit = BoxFit.cover, Alignment alignment = Alignment.center}) {
+    if (value.startsWith('images/')) {
+      return Image.asset(value, fit: fit, alignment: alignment);
+    }
+    return Image.file(File(value), fit: fit, alignment: alignment,
+        errorBuilder: (c, s, d) => Container(
+            color: Theme.of(context).disabledColor,
+            child: Center(child: Icon(Icons.broken_image_outlined,
+                color: themeProvider.colorNavText.withOpacity(0.3), size: fontSizeTitle50))));
+  }
+
+  //智能布局：小框4个/行，中框·方形2个/行，自由全宽，链接扁条
+  Widget _buildEntryLayout(List<AlEntry> visible) {
+    List<Widget> rows = [];
+    int i = 0;
+    while (i < visible.length) {
+      var e = visible[i];
+      if (e.type != AlEntryType.image) {
+        rows.add(_compactEntry(e));
+        i++;
+        continue;
+      }
+      int sz = e.displaySize;
+      if (sz == 0 || sz == 1 || sz == 2) {
+        int perRow = (sz == 0) ? 4 : 2;
+        List<AlEntry> group = [e];
+        int end = i;
+        while (group.length < perRow && end + 1 < visible.length) {
+          var n = visible[end + 1];
+          if (n.type != AlEntryType.image) break;
+          int nsz = n.displaySize;
+          if (nsz == 0 && sz == 0) {
+            group.add(n);
+            end++;
+          } else if ((nsz == 1 || nsz == 2) && (sz == 1 || sz == 2)) {
+            group.add(n);
+            end++;
+          } else {
+            break;
+          }
+        }
+        rows.add(_tileRow(group, sz));
+        i = end + 1;
+      } else {
+        rows.add(_compactEntry(e));
+        i++;
+      }
+    }
+    return Column(children: rows);
+  }
+
+  //一行平铺的小/中/方形框
+  Widget _tileRow(List<AlEntry> group, int sz) {
+    double innerW = MediaQuery.of(context).size.width -
+        spaceCardMarginRL * 2 -
+        spaceCardPaddingRL * 2;
+    int perRow = (sz == 0) ? 4 : 2;
+    double gap = spaceCardPaddingTB / 2;
+    double tileW = (innerW - gap * (perRow - 1)) / perRow;
+    return Padding(
+      padding: EdgeInsets.only(bottom: gap),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (int k = 0; k < group.length; k++) ...[
+            if (k > 0) SizedBox(width: gap,),
+            Expanded(child: _tileImage(group[k], sz, tileW)),
+          ],
+          if (group.length < perRow) Expanded(child: Container()),
+        ],
+      ),
+    );
+  }
+
+  //小框(仅名字扁条)/中框(仅名字扁条)/方形(显示图片)
+  Widget _tileImage(AlEntry entry, int sz, double tileW) {
+    bool showImg = sz == 2;
+    //小/中框与链接一样扁，只显示名字
+    double h = showImg ? tileW : fontSizeMain40 * 3.2;
+    return InkWell(
+      onTap: () => _viewImage(context, entry),
+      borderRadius: BorderRadius.circular(borderRadiusValue),
+      child: Container(
+        height: h,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(borderRadiusValue),
+            boxShadow: [boxShadowMain],
+            color: Theme.of(context).cardColor.withOpacity(themeProvider.transCard)),
+        child: showImg
+            ? Stack(fit: StackFit.expand, children: [
+                Transform.scale(
+                  scale: entry.z,
+                  alignment: Alignment(entry.ox, entry.oy),
+                  child: _entryImage(entry.value,
+                      alignment: Alignment(entry.dx, entry.dy)),
+                ),
+                Positioned(
+                    bottom: 0, left: 0, right: 0,
+                    child: Container(
+                        padding: EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Colors.transparent, Colors.black.withOpacity(0.6)])),
+                        child: FlyText.main40(entry.title,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            maxLine: 1))),
+              ])
+            : Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.image_outlined,
+                        size: fontSizeMain40 * 0.9,
+                        color: themeProvider.colorNavText.withOpacity(0.35)),
+                    SizedBox(height: fontSizeTip33 / 4,),
+                    FlyText.main35(entry.title,
+                        maxLine: 1,
+                        textAlign: TextAlign.center,
+                        fontWeight: FontWeight.w500,
+                        color: themeProvider.colorNavText),
+                  ],
+                ),
+              ),
       ),
     );
   }
@@ -134,6 +304,10 @@ class _AlMessengerCardState extends State<AlMessengerCard> {
     double cardHeight;
     if (!isImg) {
       cardHeight = fontSizeMain40 * 3.2;
+    } else if (entry.aspect > 0) {
+      //按图片比例显示，保证全图可见（横图变矮、竖图变高）
+      double innerW = MediaQuery.of(context).size.width - spaceCardMarginRL * 2 - spaceCardPaddingRL * 2;
+      cardHeight = (innerW / entry.aspect).clamp(90.0, 600.0).toDouble();
     } else {
       switch (entry.displaySize) {
         case 0: cardHeight = fontSizeMain40 * 3.2; break;
@@ -145,7 +319,7 @@ class _AlMessengerCardState extends State<AlMessengerCard> {
     return Padding(
       padding: EdgeInsets.fromLTRB(0, 0, 0, spaceCardPaddingTB / 2),
       child: InkWell(
-        onTap: () => isImg ? _viewImage(context, entry.value) : _openLink(entry.value),
+        onTap: () => isImg ? _viewImage(context, entry) : _openLink(entry.value),
         borderRadius: BorderRadius.circular(borderRadiusValue),
         child: Container(
           width: double.infinity,
@@ -159,11 +333,10 @@ class _AlMessengerCardState extends State<AlMessengerCard> {
                 ? Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.file(File(entry.value), fit: BoxFit.cover,
-                          errorBuilder: (c, s, d) => Container(
-                              color: Theme.of(context).disabledColor,
-                              child: Center(child: Icon(Icons.broken_image_outlined,
-                                  color: themeProvider.colorNavText.withOpacity(0.3), size: fontSizeTitle50))),
+                      Transform.scale(
+                        scale: entry.z,
+                        alignment: Alignment(entry.ox, entry.oy),
+                        child: _entryImage(entry.value, alignment: Alignment(entry.dx, entry.dy)),
                       ),
                       Positioned(
                         bottom: 0, left: 0, right: 0,
@@ -175,8 +348,8 @@ class _AlMessengerCardState extends State<AlMessengerCard> {
                                   end: Alignment.bottomCenter,
                                   colors: [Colors.transparent, Colors.black.withOpacity(0.6)]),
                           ),
-                          child: FlyText.main35(entry.title,
-                              color: Colors.white, fontWeight: FontWeight.w500),
+                          child: FlyText.main40(entry.title,
+                              color: Colors.white, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
@@ -198,12 +371,21 @@ class _AlMessengerCardState extends State<AlMessengerCard> {
     );
   }
 
-  void _viewImage(BuildContext context, String path) {
+void _viewImage(BuildContext context, AlEntry entry) {
     Navigator.of(context).push(CupertinoPageRoute(
-      builder: (context) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, leading: BackButton(color: Colors.white)),
-        body: Center(child: InteractiveViewer(child: Image.file(File(path), fit: BoxFit.contain))),
+      builder: (context) => ImagePositionPage(
+        value: entry.value,
+        viewFirst: true,
+        onSelect: (origin, z, aspect, align) {
+          entry.ox = origin.x;
+          entry.oy = origin.y;
+          entry.z = z;
+          entry.aspect = aspect;
+          entry.dx = align.x;
+          entry.dy = align.y;
+          _alSave();
+          if (mounted) setState(() {});
+        },
       ),
     ));
   }
@@ -270,6 +452,12 @@ class _AlMessengerDetailPageState extends State<AlMessengerDetailPage> {
     String fileName = 'al_${DateTime.now().millisecondsSinceEpoch}.jpg';
     File saved = await File('${dir.path}/$fileName')
         .writeAsBytes(await File(picked.path).readAsBytes());
+    //解析图片比例，保证卡片按原图比例显示(全图可见)
+    double aspect0 = 0.0;
+    try {
+      final img = await decodeImageFromList(await saved.readAsBytes());
+      aspect0 = img.width / img.height;
+    } catch (e) {}
     TextEditingController titleC = TextEditingController();
     await showFrostedDialog(
       context: context,
@@ -286,12 +474,31 @@ class _AlMessengerDetailPageState extends State<AlMessengerDetailPage> {
                 onPressed: () {
                   String t = titleC.text.trim();
                   if (t.isEmpty) { showToast('请填写名称'); return; }
-                  setState(() { _alEntries.insert(0, AlEntry(title: t, value: saved.path, type: AlEntryType.image)); _alSave(); });
+                  setState(() { _alEntries.insert(0, AlEntry(title: t, value: saved.path, type: AlEntryType.image, aspect: aspect0)); _alSave(); });
                   widget.onChanged?.call(); Navigator.pop(ctx);
                 },
                 child: FlyText.main40('保存', color: themeProvider.colorMain)),
           ]),
         ],
+      ),
+    );
+  }
+
+  //大号添加按钮(图标+文字)
+  Widget _addBigBtn(String label, IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(100),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: fontSizeTip33, vertical: fontSizeMini38 / 2),
+        decoration: BoxDecoration(
+            color: themeProvider.colorMain.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(100)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: fontSizeMain40 * 1.2, color: themeProvider.colorMain),
+          SizedBox(width: fontSizeTip33 / 2,),
+          FlyText.main35('+' + label, color: themeProvider.colorMain, fontWeight: FontWeight.w600),
+        ]),
       ),
     );
   }
@@ -312,12 +519,22 @@ class _AlMessengerDetailPageState extends State<AlMessengerDetailPage> {
     );
   }
 
-  void _viewImage(String path) {
+void _viewImage(AlEntry entry) {
     Navigator.of(context).push(CupertinoPageRoute(
-      builder: (context) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, leading: BackButton(color: Colors.white)),
-        body: Center(child: InteractiveViewer(child: Image.file(File(path), fit: BoxFit.contain))),
+      builder: (context) => ImagePositionPage(
+        value: entry.value,
+        viewFirst: true,
+        onSelect: (origin, z, aspect, align) {
+          entry.ox = origin.x;
+          entry.oy = origin.y;
+          entry.z = z;
+          entry.aspect = aspect;
+          entry.dx = align.x;
+          entry.dy = align.y;
+          _alSave();
+          widget.onChanged?.call();
+          if (mounted) setState(() {});
+        },
       ),
     ));
   }
@@ -344,12 +561,15 @@ class _AlMessengerDetailPageState extends State<AlMessengerDetailPage> {
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(spaceCardMarginRL, spaceCardPaddingTB/2, spaceCardMarginRL, 0),
-              child: Row(children: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 FlyText.miniTip30('左滑删除 · 勾选展示 · 长按拖动排序'),
-                Expanded(child: Container()),
-                InkWell(onTap: _addLink, child: Icon(Icons.link_rounded, size: fontSizeMain40*1.1, color: themeProvider.colorMain)),
-                SizedBox(width: spaceCardPaddingTB,),
-                InkWell(onTap: _addImage, child: Icon(Icons.image_outlined, size: fontSizeMain40*1.1, color: themeProvider.colorMain)),
+                SizedBox(height: spaceCardPaddingTB/2,),
+                Row(children: [
+                  _addBigBtn('添加链接', Icons.link_rounded, _addLink),
+                  SizedBox(width: spaceCardPaddingTB,),
+                  _addBigBtn('添加图片', Icons.image_outlined, _addImage),
+                  Expanded(child: Container()),
+                ]),
               ]),
             ),
             Expanded(
@@ -433,7 +653,7 @@ class _AlMessengerDetailPageState extends State<AlMessengerDetailPage> {
             ),
             //缩略图/图标
             InkWell(
-              onTap: () => isImg ? _viewImage(entry.value) : _openLink(entry.value),
+              onTap: () => isImg ? _viewImage(entry) : _openLink(entry.value),
               child: Container(
                 width: fontSizeMini38*2.5,
                 height: fontSizeMini38*2.5,
@@ -442,7 +662,7 @@ class _AlMessengerDetailPageState extends State<AlMessengerDetailPage> {
                     color: isImg ? themeProvider.colorMain.withOpacity(0.1) : colorExamCard[2].withOpacity(0.12)),
                 child: isImg
                     ? ClipRRect(borderRadius: BorderRadius.circular(borderRadiusValue*0.5),
-                        child: Image.file(File(entry.value), fit: BoxFit.cover,
+                        child: Image.file(File(entry.value), fit: BoxFit.cover, alignment: Alignment(entry.dx, entry.dy),
                             errorBuilder:(c,s,d)=>Icon(Icons.broken_image_outlined,color: themeProvider.colorNavText.withOpacity(0.3),size:fontSizeMain40)))
                     : Icon(Icons.link_rounded, color: colorExamCard[2], size: fontSizeMain40),
               ),
@@ -451,13 +671,13 @@ class _AlMessengerDetailPageState extends State<AlMessengerDetailPage> {
             //标题+尺寸切换(仅图片)
             Expanded(
               child: InkWell(
-                onTap: () => isImg ? _viewImage(entry.value) : _openLink(entry.value),
+                onTap: () => isImg ? _viewImage(entry) : _openLink(entry.value),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   FlyText.main35(entry.title, maxLine: 1, fontWeight: FontWeight.w500, color: themeProvider.colorNavText),
                   if(!isImg) FlyText.mini25(entry.value, maxLine: 1, color: themeProvider.colorNavText.withOpacity(0.3)),
                   if(isImg) SizedBox(height: fontSizeTip33/4,),
                   if(isImg) Wrap(spacing: fontSizeTip33/2, children: [
-                    for(int sz=0; sz<3; sz++)
+                    for(int sz=0; sz<4; sz++)
                       InkWell(
                         onTap:(){ setState(()=>entry.displaySize=sz); _alSave(); widget.onChanged?.call(); },
                         borderRadius:BorderRadius.circular(100),
@@ -467,7 +687,7 @@ class _AlMessengerDetailPageState extends State<AlMessengerDetailPage> {
                             color:entry.displaySize==sz?themeProvider.colorMain.withOpacity(0.15):Colors.transparent,
                             borderRadius:BorderRadius.circular(100),
                           ),
-                          child:FlyText.mini25(['扁条','长方','方形'][sz],
+                          child:FlyText.mini25(['小','中','方形','自由'][sz],
                               color:entry.displaySize==sz?themeProvider.colorMain:themeProvider.colorNavText.withOpacity(0.35)),
                         ),
                       ),

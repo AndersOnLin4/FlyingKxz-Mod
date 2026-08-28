@@ -10,6 +10,11 @@ import 'package:flying_kxz/Model/prefs.dart';
 class RoomScheduleData {
   static Map<String, List<dynamic>> _cache;
 
+  //清掉内存缓存(seed后必须调用，否则旧空表残留)
+  static void reload() {
+    _cache = null;
+  }
+
   static Map<String, List<dynamic>> all() {
     if (_cache != null) return _cache;
     Map<String, List<dynamic>> m = {};

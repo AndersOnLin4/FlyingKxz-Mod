@@ -11,6 +11,7 @@ import 'package:flying_kxz/Model/prefs.dart';
 import 'package:flying_kxz/flying_ui_kit/toast.dart';
 import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_data.dart';
 import 'package:flying_kxz/pages/navigator_page_child/achievement/achievement_service.dart';
+import 'package:flying_kxz/pages/navigator_page_child/pomodoro/pomodoro_ringer.dart';
 import 'package:wakelock/wakelock.dart';
 
 class PomodoroEngine extends ChangeNotifier {
@@ -18,6 +19,15 @@ class PomodoroEngine extends ChangeNotifier {
   static PomodoroEngine get instance =>
       _instance == null ? (_instance = PomodoroEngine._internal()) : _instance;
   PomodoroEngine._internal();
+
+  static bool toastEnabled = true; //测试环境可关闭(BotToast未初始化会异步抛错)
+
+  void _toast(String s) {
+    if (!toastEnabled) return;
+    try {
+      showToast(s);
+    } catch (e) {}
+  }
 
   Timer _timer;
   int remainSeconds;
@@ -75,12 +85,15 @@ class PomodoroEngine extends ChangeNotifier {
     _timer = Timer.periodic(Duration(seconds: 1), _tick);
   }
 
-  //初始化懒加载：支持进程被杀后按墙钟时间恢复
+//初始化懒加载：支持进程被杀后按墙钟时间恢复
   void ensureInit() {
     if (remainSeconds != null) return;
     int endEpoch = Prefs.pomodoroPhaseEnd ?? 0;
     bool wasRest = Prefs.pomodoroPhaseRest ?? false;
     doneRounds = Prefs.pomodoroRoundsDone ?? 0;
+    //恢复标签/绑定(持久化，杀进程不丢)
+    currentTag = Prefs.pomodoroTag ?? '';
+    currentTask = Prefs.pomodoroTask ?? '';
     if (endEpoch <= 0) {
       _resetIdle();
       return;
@@ -93,6 +106,7 @@ class PomodoroEngine extends ChangeNotifier {
       //阶段尚未结束：恢复剩余时间并继续计时
       remainSeconds = endEpoch - nowSec;
       _startTimer();
+      _applyWakelock();
       return;
     }
     //阶段已错过结束点
@@ -119,7 +133,65 @@ class PomodoroEngine extends ChangeNotifier {
     }
   }
 
-  //持久化当前阶段结束时间(供进程重启恢复)
+  //按墙钟校正剩余时间(前台恢复时调用，修复Timer被系统挂起的漂移)
+  void syncWithWallClock() {
+    ensureInit();
+    if (!running || remainSeconds == null) return;
+    int endEpoch = Prefs.pomodoroPhaseEnd ?? 0;
+    if (endEpoch <= 0) return;
+    int nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    int diff = endEpoch - nowSec;
+    if (diff <= 0) {
+      //阶段实际已结束但计时器没走完 → 直接结算
+      _finishPhase();
+    } else if (diff < (remainSeconds ?? 0) - 1) {
+      remainSeconds = diff;
+      _persistPhase();
+      notifyListeners();
+    }
+  }
+
+  //阶段结束结算(_tick与syncWithWallClock共用)
+  void _finishPhase() {
+    _timer?.cancel();
+    _timer = null;
+    running = false;
+    //结束铃声提示
+    try { PomodoroRinger.play(); } catch (e) {}
+    try {
+      HapticFeedback.vibrate();
+    } catch (e) {}
+    if (!inRest) {
+      PomodoroData.addSession(totalSeconds ~/ 60,
+          tag: currentTag, todoTitle: currentTask);
+      doneRounds++;
+      try { AchievementService.checkAll(); } catch (e) {}
+      if (doneRounds >= rounds) {
+        _toast('太棒了！已完成' + rounds.toString() + '轮专注');
+        doneRounds = 0;
+        _resetIdle();
+        _persistPhase();
+        _applyWakelock();
+        return;
+      }
+      _toast('第' + doneRounds.toString() + '轮完成，自动休息~');
+      inRest = true;
+      totalSeconds = restMinutes * 60;
+      remainSeconds = totalSeconds;
+      _persistPhase();
+      _startTimer();//自动轮：休息结束自动开始下一轮
+    } else {
+      _toast('休息结束，继续加油！');
+      inRest = false;
+      totalSeconds = workMinutes * 60;
+      remainSeconds = totalSeconds;
+      _persistPhase();
+      _startTimer();
+    }
+    notifyListeners();
+  }
+
+//持久化当前阶段结束时间(供进程重启恢复)
   void _persistPhase() {
     int end = DateTime.now().millisecondsSinceEpoch ~/ 1000 +
         (remainSeconds ?? 0);
@@ -127,6 +199,8 @@ class PomodoroEngine extends ChangeNotifier {
         running ? end : 0;
     Prefs.pomodoroPhaseRest = inRest;
     Prefs.pomodoroRoundsDone = doneRounds;
+    Prefs.pomodoroTag = currentTag ?? '';
+    Prefs.pomodoroTask = currentTask ?? '';
   }
 
   void _applyWakelock() {
@@ -139,7 +213,14 @@ class PomodoroEngine extends ChangeNotifier {
     } catch (e) {}
   }
 
-  //开始/暂停
+//测试专用：取消定时器且不产生副作用
+  @visibleForTesting
+  void cancelTimerForTest() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+//开始/暂停
   void startOrPause() {
     ensureInit();
     if (allFinished) doneRounds = 0;
@@ -148,6 +229,10 @@ class PomodoroEngine extends ChangeNotifier {
       _timer?.cancel();
     } else {
       _startTimer();
+      //专注开始播放铃声(休息阶段不响)
+      if (!inRest) {
+        try { PomodoroRinger.play(); } catch (e) {}
+      }
     }
     _persistPhase();
     _applyWakelock();
@@ -158,8 +243,8 @@ class PomodoroEngine extends ChangeNotifier {
   void abandon() {
     _timer?.cancel();
     _timer = null;
-    //如果正在专注中，把已专注时长计入统计
-    if (!inRest && running && totalSeconds != null && remainSeconds != null) {
+    //如果正在专注中(含暂停态)，把已专注时长计入统计
+    if (!inRest && totalSeconds != null && remainSeconds != null) {
       int elapsedSec = totalSeconds - remainSeconds;
       if (elapsedSec > 60) {
         //专注超过1分钟才计入
@@ -188,9 +273,14 @@ class PomodoroEngine extends ChangeNotifier {
     notifyListeners();
   }
 
-  void chooseWork(int minutes) {
+void chooseWork(int minutes) {
     if (running || inRest) return;
     if (minutes == workMinutes && isIdle) return;
+    //暂停中已开始计时的阶段不允许换时长(避免吞掉已专注时间)
+    if (totalSeconds != null && remainSeconds != null &&
+        remainSeconds < totalSeconds) {
+      return;
+    }
     PomodoroData.focusMinutes = minutes;
     doneRounds = 0;
     totalSeconds = minutes * 60;
@@ -215,8 +305,9 @@ class PomodoroEngine extends ChangeNotifier {
     notifyListeners();
   }
 
-  //选择专注标签
+//选择专注标签(计时中锁定)
   void chooseTag(String tag) {
+    if (running || inRest) return;
     currentTag = tag == currentTag ? '' : tag;
     notifyListeners();
   }
@@ -232,7 +323,7 @@ class PomodoroEngine extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _tick(Timer t) {
+void _tick(Timer t) {
     if (!running) return;
     if (remainSeconds > 0) {
       remainSeconds--;
@@ -241,37 +332,6 @@ class PomodoroEngine extends ChangeNotifier {
       return;
     }
     //本阶段结束
-    t.cancel();
-    _timer = null;
-    running = false;
-    HapticFeedback.vibrate();
-    if (!inRest) {
-      PomodoroData.addSession(totalSeconds ~/ 60,
-          tag: currentTag, todoTitle: currentTask);
-      doneRounds++;
-      try { AchievementService.checkAll(); } catch (e) {}
-      if (doneRounds >= rounds) {
-        showToast('太棒了！已完成' + rounds.toString() + '轮专注');
-        doneRounds = 0;
-        _resetIdle();
-        _persistPhase();
-        _applyWakelock();
-        return;
-      }
-      showToast('第' + doneRounds.toString() + '轮完成，自动休息~');
-      inRest = true;
-      totalSeconds = restMinutes * 60;
-      remainSeconds = totalSeconds;
-      _persistPhase();
-      _startTimer();//自动轮：休息结束自动开始下一轮
-    } else {
-      showToast('休息结束，继续加油！');
-      inRest = false;
-      totalSeconds = workMinutes * 60;
-      remainSeconds = totalSeconds;
-      _persistPhase();
-      _startTimer();
-    }
-    notifyListeners();
+    _finishPhase();
   }
 }

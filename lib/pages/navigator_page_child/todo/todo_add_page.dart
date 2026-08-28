@@ -11,7 +11,6 @@ import 'package:flying_kxz/flying_ui_kit/toast.dart';
 import 'package:flying_kxz/flying_ui_kit/fly_chip.dart';
 import 'package:flying_kxz/Model/global.dart';
 import 'package:flying_kxz/pages/navigator_page.dart';
-import 'package:flying_kxz/pages/navigator_page_child/goal/goal_data.dart';
 import 'package:flying_kxz/pages/navigator_page_child/todo/todo_data.dart';
 import 'package:flying_kxz/pages/navigator_page_child/todo/todo_notify.dart';
 import 'package:provider/provider.dart';
@@ -47,12 +46,20 @@ class _TodoAddViewState extends State<TodoAddView> {
       remindTime = widget.todo.remindTime;
       deadline = widget.todo.deadline;
       goalId = widget.todo.goalId;
-    } else if (widget.template != null) {
+} else if (widget.template != null) {
       //模板快速新建
       titleController.text = (widget.template['title'] ?? '').toString();
       priority = widget.template['priority'] ?? 0;
       repeatType = widget.template['repeatType'] ?? 0;
       goalId = widget.template['goalId'];
+      try {
+        deadline = widget.template['deadline'] == null
+            ? null
+            : DateTime.parse(widget.template['deadline'].toString());
+        remindTime = widget.template['remindTime'] == null
+            ? null
+            : DateTime.parse(widget.template['remindTime'].toString());
+      } catch (e) {}
     } else {
       priority = 0;
       repeatType = 0;
@@ -80,10 +87,9 @@ class _TodoAddViewState extends State<TodoAddView> {
                 selectBar('等级',
                     child: pills(TodoData.priorityNames, priority,
                         (index) => setState(() => priority = index))),
-                selectBar('重复提醒',
+selectBar('重复提醒',
                     child: pills(TodoData.repeatNames, repeatType,
                         (index) => setState(() => repeatType = index))),
-                goalSelectBar(),
                 timeSelectBar('截止时间', deadline, () async {
                   var result = await _pickDateTime(deadline);
                   if (result != null) setState(() => deadline = result);
@@ -124,9 +130,9 @@ class _TodoAddViewState extends State<TodoAddView> {
                           ),
                         ),
                       ),
-                Center(
+Center(
                   child: FlyText.miniTip30(
-                      'Tip：设置周期提醒的待办完成后将自动顺延到下一周期'),
+                      'Tip：周期待办完成后显示"今天/本周/本月已完成"，下个周期自动恢复'),
                 ),
                 deleteButton()
               ],
@@ -135,31 +141,7 @@ class _TodoAddViewState extends State<TodoAddView> {
     );
   }
 
-  //关联目标选择行
-  Widget goalSelectBar() {
-    List<GoalData> goals = [];
-    for (var g in Global.goalList) {
-      if (!g.archived && !g.done) goals.add(g);
-    }
-    if (goals.isEmpty) return Container();
-    return selectBar('关联目标', child: Wrap(
-      spacing: spaceCardMarginRL / 2,
-      runSpacing: spaceCardMarginRL / 2,
-      children: [
-        FlyChip(
-            label: '不关联',
-            selected: goalId == null,
-            onTap: () => setState(() => goalId = null)),
-        for (var g in goals)
-          FlyChip(
-              label: g.title,
-              selected: goalId == g.id,
-              onTap: () => setState(() => goalId = g.id))
-      ],
-    ));
-  }
-
-  Widget inputBar(String hintText, TextEditingController controller,
+Widget inputBar(String hintText, TextEditingController controller,
       {bool autofocus = false}) {
     return Container(
       padding: EdgeInsets.fromLTRB(spaceCardPaddingRL, 0, spaceCardPaddingRL, 0),
@@ -254,6 +236,34 @@ class _TodoAddViewState extends State<TodoAddView> {
     return '${dateTime.month}-${two(dateTime.day)} ${two(dateTime.hour)}:${two(dateTime.minute)}';
   }
 
+//透明磨砂主题(日期/时间选择器)：跟随明暗模式
+  //注意：自定义背景下 colorNavText 为白色但主题仍为浅色，必须用darkMode判定保证对比度
+  ThemeData _pickerTheme(BuildContext ctx) {
+    var t = Theme.of(ctx);
+    bool dark = themeProvider.darkMode;
+    Color bg = dark
+        ? Color(0xFF26262E).withOpacity(0.96)
+        : Colors.white.withOpacity(0.94);
+    Color text = dark ? Colors.white : Colors.black87;
+    return t.copyWith(
+      colorScheme: t.colorScheme.copyWith(
+        primary: themeProvider.colorMain,
+        onPrimary: Colors.white,
+        surface: bg,
+        onSurface: text,
+        onSurfaceVariant: text.withOpacity(0.6),
+      ),
+      dialogBackgroundColor: bg,
+      dialogTheme: DialogTheme(
+          backgroundColor: bg,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(borderRadiusValue))),
+      textTheme: t.textTheme.apply(bodyColor: text, displayColor: text),
+      dividerColor: text.withOpacity(0.12),
+      splashColor: themeProvider.colorMain.withOpacity(0.1),
+    );
+  }
+
   Future<DateTime> _pickDateTime(DateTime initial) async {
     DateTime now = DateTime.now();
     DateTime initDate = initial ?? now;
@@ -263,11 +273,15 @@ class _TodoAddViewState extends State<TodoAddView> {
         initialDate: initDate.isBefore(now) ? now : initDate,
         firstDate: DateTime(now.year - 1),
         lastDate: DateTime(2100),
-        locale: myLocale);
+        locale: myLocale,
+        builder: (ctx, child) =>
+            Theme(data: _pickerTheme(ctx), child: child));
     if (date == null) return null;
     TimeOfDay time = await showTimePicker(
         context: context,
-        initialTime: TimeOfDay(hour: initDate.hour, minute: initDate.minute));
+        initialTime: TimeOfDay(hour: initDate.hour, minute: initDate.minute),
+        builder: (ctx, child) =>
+            Theme(data: _pickerTheme(ctx), child: child));
     if (time == null) return DateTime(date.year, date.month, date.day);
     return DateTime(date.year, date.month, date.day, time.hour, time.minute);
   }

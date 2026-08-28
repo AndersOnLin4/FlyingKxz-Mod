@@ -177,18 +177,6 @@ class _AboutPageState extends State<AboutPage> {
                                   subTitle: "19级大数据2班",
                                   qqNumber: "1662870160")
                             ]),
-                            _buildUnit('反馈群', "点击卡片可复制群号", children: [
-                              funcButton(
-                                  type: 1,
-                                  title: "交流1群",
-                                  subTitle: "发布、反馈中心",
-                                  qqNumber: "839372371"),
-                              funcButton(
-                                  type: 1,
-                                  title: "交流2群",
-                                  subTitle: "发布、反馈中心",
-                                  qqNumber: "957634136")
-                            ]),
                             _buildUnit("其他", "点击卡片进入页面", children: [
                               funcButton(
                                   type: 1,
@@ -218,14 +206,28 @@ class _AboutPageState extends State<AboutPage> {
                                         "https://github.com/cnatom/FlyingKxz"));
                                   })
                             ]),
+                            _buildUnit("本改版作者（非官方）", "改版非矿小助官方，问题请反馈给作者", children: [
+                              funcButton(
+                                  type: 1,
+                                  title: "邮箱",
+                                  subTitle: "andersonlin1107@gmail.com",
+                                  onTap: () {
+                                    launchUrl(Uri.parse(
+                                        "mailto:andersonlin1107@gmail.com"));
+                                  }),
+                              funcButton(
+                                  type: 1,
+                                  title: "QQ",
+                                  subTitle: "2632427114",
+                                  onTap: () {
+                                    launchUrl(Uri.parse(
+                                        "mqqwpa://im/chat?chat_type=wpa&uin=2632427114&version=1"));
+                                  })
+                            ]),
                             Column(
                               children: [
                                 SizedBox(
                                   height: fontSizeMini38 * 2,
-                                ),
-                                FlyTitle('你的支持是我们用爱发电最大的动力！'),
-                                Wrap(
-                                  children: [_buildImage('images/help.png')],
                                 ),
                                 SizedBox(
                                   height: 300,
