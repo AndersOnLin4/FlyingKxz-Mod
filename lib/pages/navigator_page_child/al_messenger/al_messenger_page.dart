@@ -66,9 +66,9 @@ void _alLoad() {
   }
   if (_alEntries.isEmpty) {
     _alEntries.addAll([
-      AlEntry(title: '校历', value: 'images/al_calendar.png', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
-      AlEntry(title: '班车时刻表', value: 'images/al_bus.png', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
-      AlEntry(title: '点击我编辑图片', value: 'images/al_calendar.png', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
+      AlEntry(title: '校历', value: 'images/al_calendar.jpg', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
+      AlEntry(title: '班车时刻表', value: 'images/al_bus.jpg', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
+      AlEntry(title: '点击我编辑图片', value: 'images/al_calendar.jpg', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
       AlEntry(title: '左滑删除我信息条', value: 'https://example.com', type: AlEntryType.link, visible: false),
       AlEntry(title: '校园邮箱', value: 'https://mail.cumt.edu.cn/', type: AlEntryType.link),
       AlEntry(title: '教务系统', value: 'https://authserver.cumt.edu.cn/authserver/login', type: AlEntryType.link),

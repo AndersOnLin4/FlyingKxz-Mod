@@ -258,15 +258,15 @@ class _CumtLoginHelpPageState extends State<CumtLoginHelpPage> {
           padding: EdgeInsets.all(spaceCardMarginRL),
           child: Wrap(
             children: [
-              helpItem("images/cumtLoginHelp1.png",
+              helpItem("images/cumtLoginHelp1.jpg",
                   '1、在系统设置中连接校园网CUMT_Stu，并等待上方出现wifi标志'),
-              helpItem("images/cumtLoginHelp2.png",
+              helpItem("images/cumtLoginHelp2.jpg",
                   '2、打开矿小助输入账号密码就可以登录了\n（第二次打开这个框框就不用填账号密码了哦）'),
-              helpItem('images/cumtLoginHelp1.png',
+              helpItem('images/cumtLoginHelp1.jpg',
                   "你以为这就结束了？？？\n用脚趾头想想也知道那必不可能（滑稽\n\n矿小助还可以一键登录校园网\n(前提是你已经用上述1、2步骤手动登录过了)\n\n1、连接wifi，等待出现wifi标志"),
-              helpItem('images/cumtLoginHelp3.png',
+              helpItem('images/cumtLoginHelp3.jpg',
                   "2、打开矿小助"),
-              helpItem('images/cumtLoginHelp4.png',
+              helpItem('images/cumtLoginHelp4.jpg',
                   "然后就可以愉快的上网了～\n\n"
                       "特别注意：如果无法自动登录，就重启矿小助。\n\n"
                       "（自动登录函数只会在App初始化的时候执行，无法登录说明后台还开着矿小助）\n\n"
