@@ -68,7 +68,7 @@ void _alLoad() {
     _alEntries.addAll([
       AlEntry(title: '校历', value: 'images/al_calendar.jpg', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
       AlEntry(title: '班车时刻表', value: 'images/al_bus.jpg', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
-      AlEntry(title: '点击我编辑图片', value: 'images/al_calendar.jpg', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
+      AlEntry(title: '点我编辑大小', value: 'images/al_calendar.jpg', type: AlEntryType.image, displaySize: 3, aspect: 1.0),
       AlEntry(title: '左滑删除我信息条', value: 'https://example.com', type: AlEntryType.link, visible: false),
       AlEntry(title: '校园邮箱', value: 'https://mail.cumt.edu.cn/', type: AlEntryType.link),
       AlEntry(title: '教务系统', value: 'http://jwxt.cumt.edu.cn/jwglxt/xtgl/login_slogin.html', type: AlEntryType.link),
@@ -80,6 +80,121 @@ void _alLoad() {
 
 void _alSave() {
   Prefs.prefs.setString('alEntries', jsonEncode(_alEntries.map((e) => e.toJson()).toList()));
+}
+
+//===== 顶层共用：添加链接/图片(卡片与详情页复用) =====
+//添加链接
+Future<void> alAddLink(BuildContext ctx, VoidCallback onSaved) async {
+  TextEditingController titleC = TextEditingController();
+  TextEditingController urlC = TextEditingController();
+  final tp = Provider.of<ThemeProvider>(ctx, listen: false);
+  await showFrostedDialog(
+    context: ctx,
+    builder: (dialogCtx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FlyText.main40('添加链接', fontWeight: FontWeight.bold, color: tp.colorNavText),
+        SizedBox(height: fontSizeMini38,),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: spaceCardPaddingRL / 2),
+          decoration: BoxDecoration(
+              color: Theme.of(dialogCtx).disabledColor.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(borderRadiusValue)),
+          child: TextField(
+            controller: titleC, autofocus: true,
+            style: TextStyle(fontSize: fontSizeMain40, color: tp.colorNavText),
+            decoration: InputDecoration(
+                isDense: true, border: InputBorder.none, hintText: '名称',
+                hintStyle: TextStyle(fontSize: fontSizeMain40, color: tp.colorNavText.withOpacity(0.3))),
+          ),
+        ),
+        SizedBox(height: fontSizeMini38 / 2,),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: spaceCardPaddingRL / 2),
+          decoration: BoxDecoration(
+              color: Theme.of(dialogCtx).disabledColor.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(borderRadiusValue)),
+          child: TextField(
+            controller: urlC,
+            style: TextStyle(fontSize: fontSizeMain40, color: tp.colorNavText),
+            decoration: InputDecoration(
+                isDense: true, border: InputBorder.none, hintText: '网址',
+                hintStyle: TextStyle(fontSize: fontSizeMain40, color: tp.colorNavText.withOpacity(0.3))),
+          ),
+        ),
+        SizedBox(height: fontSizeMini38,),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          FlatButton(onPressed: () => Navigator.pop(dialogCtx), child: FlyText.mainTip40('取消')),
+          FlatButton(
+              onPressed: () {
+                String t = titleC.text.trim(), u = urlC.text.trim();
+                if (t.isEmpty || u.isEmpty) { showToast('请填写完整'); return; }
+                _alEntries.add(AlEntry(title: t, value: u, type: AlEntryType.link));
+                _alSave();
+                onSaved?.call();
+                Navigator.pop(dialogCtx);
+              },
+              child: FlyText.main40('添加', color: tp.colorMain)),
+        ]),
+      ],
+    ),
+  );
+}
+
+//添加图片
+Future<void> alAddImage(BuildContext ctx, VoidCallback onSaved) async {
+  var picker = ImagePicker();
+  var picked = await picker.getImage(source: ImageSource.gallery);
+  if (picked == null) return;
+  var dir = await getApplicationDocumentsDirectory();
+  String fileName = 'al_${DateTime.now().millisecondsSinceEpoch}.jpg';
+  File saved = await File('${dir.path}/$fileName')
+      .writeAsBytes(await File(picked.path).readAsBytes());
+  double aspect0 = 0.0;
+  try {
+    final img = await decodeImageFromList(await saved.readAsBytes());
+    aspect0 = img.width / img.height;
+  } catch (e) {}
+  TextEditingController titleC = TextEditingController();
+  final tp = Provider.of<ThemeProvider>(ctx, listen: false);
+  await showFrostedDialog(
+    context: ctx,
+    builder: (dialogCtx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FlyText.main40('命名图片', fontWeight: FontWeight.bold, color: tp.colorNavText),
+        SizedBox(height: fontSizeMini38,),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: spaceCardPaddingRL / 2),
+          decoration: BoxDecoration(
+              color: Theme.of(dialogCtx).disabledColor.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(borderRadiusValue)),
+          child: TextField(
+            controller: titleC, autofocus: true,
+            style: TextStyle(fontSize: fontSizeMain40, color: tp.colorNavText),
+            decoration: InputDecoration(
+                isDense: true, border: InputBorder.none, hintText: '如：校历 / 班车',
+                hintStyle: TextStyle(fontSize: fontSizeMain40, color: tp.colorNavText.withOpacity(0.3))),
+          ),
+        ),
+        SizedBox(height: fontSizeMini38,),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          FlatButton(onPressed: () => Navigator.pop(dialogCtx), child: FlyText.mainTip40('取消')),
+          FlatButton(
+              onPressed: () {
+                String t = titleC.text.trim();
+                if (t.isEmpty) { showToast('请填写名称'); return; }
+                _alEntries.insert(0, AlEntry(title: t, value: saved.path, type: AlEntryType.image, aspect: aspect0));
+                _alSave();
+                onSaved?.call();
+                Navigator.pop(dialogCtx);
+              },
+              child: FlyText.main40('保存', color: tp.colorMain)),
+        ]),
+      ],
+    ),
+  );
 }
 
 List<AlEntry> alVisibleEntries() {
@@ -134,6 +249,21 @@ class _AlMessengerCardState extends State<AlMessengerCard> {
                     maxLine: 1,
                     color: themeProvider.colorNavText.withOpacity(0.35)),
               ),
+              //快速新增
+              InkWell(
+                onTap: () => _quickAdd(context),
+                borderRadius: BorderRadius.circular(100),
+                child: Container(
+                  padding: EdgeInsets.all(fontSizeTip33 / 4),
+                  decoration: BoxDecoration(
+                      color: themeProvider.colorMain.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(100)),
+                  child: Icon(Icons.add_rounded,
+                      size: fontSizeMain40 * 1.1,
+                      color: themeProvider.colorMain),
+                ),
+              ),
+              SizedBox(width: spaceCardPaddingTB / 2,),
               InkWell(
                 onTap: () => _openDetail(context),
                 borderRadius: BorderRadius.circular(100),
@@ -294,6 +424,53 @@ class _AlMessengerCardState extends State<AlMessengerCard> {
     );
   }
 
+  //卡片右上角快速新增
+  void _quickAdd(BuildContext ctx) {
+    showFrostedDialog(
+      context: ctx,
+      builder: (dialogCtx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FlyText.main40('新增信息', fontWeight: FontWeight.bold, color: themeProvider.colorNavText),
+          SizedBox(height: fontSizeMini38,),
+          for (var item in [
+            ['添加链接', Icons.link_rounded],
+            ['添加图片', Icons.image_outlined],
+          ]) ...[
+            InkWell(
+              onTap: () {
+                Navigator.pop(dialogCtx);
+                if (item[0] == '添加链接') {
+                  alAddLink(ctx, () {
+                    if (mounted) setState(() {});
+                  });
+                } else {
+                  alAddImage(ctx, () {
+                    if (mounted) setState(() {});
+                  });
+                }
+              },
+              borderRadius: BorderRadius.circular(borderRadiusValue),
+              child: Container(
+                width: double.infinity,
+                margin: EdgeInsets.only(bottom: fontSizeMini38 / 2),
+                padding: EdgeInsets.all(fontSizeMini38),
+                decoration: BoxDecoration(
+                    color: themeProvider.colorMain.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(borderRadiusValue)),
+                child: Row(children: [
+                  Icon(item[1] as IconData, size: fontSizeMain40 * 1.2, color: themeProvider.colorMain),
+                  SizedBox(width: spaceCardPaddingTB,),
+                  FlyText.main40(item[0] as String, color: themeProvider.colorNavText),
+                ]),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   void _openDetail(BuildContext context) {
     Navigator.of(context).push(CupertinoPageRoute(
         builder: (context) => AlMessengerDetailPage(onChanged: () { if (mounted) setState(() {}); })));
@@ -414,75 +591,18 @@ class _AlMessengerDetailPageState extends State<AlMessengerDetailPage> {
     setState(() {});
   }
 
-  void _addLink() async {
-    TextEditingController titleC = TextEditingController();
-    TextEditingController urlC = TextEditingController();
-    await showFrostedDialog(
-      context: context,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FlyText.main40('添加链接', fontWeight: FontWeight.bold, color: themeProvider.colorNavText),
-          SizedBox(height: fontSizeMini38,),
-          _input('名称', titleC),
-          SizedBox(height: fontSizeMini38 / 2,),
-          _input('网址', urlC),
-          SizedBox(height: fontSizeMini38,),
-          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            FlatButton(onPressed: () => Navigator.pop(ctx), child: FlyText.mainTip40('取消')),
-            FlatButton(
-                onPressed: () {
-                  String t = titleC.text.trim(), u = urlC.text.trim();
-                  if (t.isEmpty || u.isEmpty) { showToast('请填写完整'); return; }
-                  setState(() { _alEntries.add(AlEntry(title: t, value: u, type: AlEntryType.link)); _alSave(); });
-                  widget.onChanged?.call(); Navigator.pop(ctx);
-                },
-                child: FlyText.main40('添加', color: themeProvider.colorMain)),
-          ]),
-        ],
-      ),
-    );
+  void _addLink() {
+    alAddLink(context, () {
+      widget.onChanged?.call();
+      setState(() {});
+    });
   }
 
-  void _addImage() async {
-    var picker = ImagePicker();
-    var picked = await picker.getImage(source: ImageSource.gallery);
-    if (picked == null) return;
-    var dir = await getApplicationDocumentsDirectory();
-    String fileName = 'al_${DateTime.now().millisecondsSinceEpoch}.jpg';
-    File saved = await File('${dir.path}/$fileName')
-        .writeAsBytes(await File(picked.path).readAsBytes());
-    //解析图片比例，保证卡片按原图比例显示(全图可见)
-    double aspect0 = 0.0;
-    try {
-      final img = await decodeImageFromList(await saved.readAsBytes());
-      aspect0 = img.width / img.height;
-    } catch (e) {}
-    TextEditingController titleC = TextEditingController();
-    await showFrostedDialog(
-      context: context,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FlyText.main40('命名图片', fontWeight: FontWeight.bold, color: themeProvider.colorNavText),
-          SizedBox(height: fontSizeMini38,),
-          _input('如：校历 / 班车', titleC),
-          SizedBox(height: fontSizeMini38,),
-          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            FlatButton(onPressed: () => Navigator.pop(ctx), child: FlyText.mainTip40('取消')),
-            FlatButton(
-                onPressed: () {
-                  String t = titleC.text.trim();
-                  if (t.isEmpty) { showToast('请填写名称'); return; }
-                  setState(() { _alEntries.insert(0, AlEntry(title: t, value: saved.path, type: AlEntryType.image, aspect: aspect0)); _alSave(); });
-                  widget.onChanged?.call(); Navigator.pop(ctx);
-                },
-                child: FlyText.main40('保存', color: themeProvider.colorMain)),
-          ]),
-        ],
-      ),
-    );
+  void _addImage() {
+    alAddImage(context, () {
+      widget.onChanged?.call();
+      setState(() {});
+    });
   }
 
   //大号添加按钮(图标+文字)
