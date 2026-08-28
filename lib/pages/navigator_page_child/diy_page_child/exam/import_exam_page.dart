@@ -25,7 +25,7 @@ import 'import_help_page.dart';
 
 //教务考试查询默认入口(可在地址栏中自行修改)
 const String kDefaultExamImportUrl =
-    "https://jwxt.cumt.edu.cn/jwglxt/kwgl/kscx_cxXsksxxIndex.html?gnmkdm=N358105&layout=default";
+    "http://jwxt.cumt.edu.cn/jwglxt/xtgl/login_slogin.html";
 
 class ImportExamPage extends StatefulWidget {
   @override

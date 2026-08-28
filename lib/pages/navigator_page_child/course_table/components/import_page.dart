@@ -25,7 +25,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 //教务默认入口(可导入页地址栏中自行修改)
 const String kDefaultCourseImportUrl =
-    "https://jwxt.cumt.edu.cn/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N253508&layout=default";
+    "http://jwxt.cumt.edu.cn/jwglxt/xtgl/login_slogin.html";
 
 class ImportPage extends StatefulWidget {
   @override

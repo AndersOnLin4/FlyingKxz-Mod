@@ -249,7 +249,7 @@ class _ScorePageState extends State<ScorePage>  with AutomaticKeepAliveClientMix
                   FlyWebView(
                     title: "成绩明细查询（暂不支持导出）",
                     check: true,
-                    initialUrl: "http://jwxt.cumt.edu.cn/jwglxt/cjcx/cjcx_cxDgXsxmcj.html?gnmkdm=N305007&layout=default",)));
+                    initialUrl: "http://jwxt.cumt.edu.cn/jwglxt/xtgl/login_slogin.html",)));
           // setState(() {
           //   if(scoreDetailAllExpand==true){
           //     scoreDetailCrossFadeState.fillRange(0, scoreDetailCrossFadeState.length,CrossFadeState.showFirst);

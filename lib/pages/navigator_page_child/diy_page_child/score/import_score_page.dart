@@ -24,7 +24,7 @@ import 'import_help_page.dart';
 
 //教务成绩查询默认入口(可在地址栏中自行修改)
 const String kDefaultScoreImportUrl =
-    "https://jwxt.cumt.edu.cn/jwglxt/cjcx/cjcx_cxDgXscj.html?gnmkdm=N305005&layout=default";
+    "http://jwxt.cumt.edu.cn/jwglxt/xtgl/login_slogin.html";
 
 class ImportScorePage extends StatefulWidget {
   @override

@@ -71,7 +71,7 @@ void _alLoad() {
       AlEntry(title: '点击我编辑图片', value: 'images/al_calendar.jpg', type: AlEntryType.image, displaySize: 2, aspect: 0.7074),
       AlEntry(title: '左滑删除我信息条', value: 'https://example.com', type: AlEntryType.link, visible: false),
       AlEntry(title: '校园邮箱', value: 'https://mail.cumt.edu.cn/', type: AlEntryType.link),
-      AlEntry(title: '教务系统', value: 'https://authserver.cumt.edu.cn/authserver/login', type: AlEntryType.link),
+      AlEntry(title: '教务系统', value: 'http://jwxt.cumt.edu.cn/jwglxt/xtgl/login_slogin.html', type: AlEntryType.link),
     ]);
     _alSave();
   }
